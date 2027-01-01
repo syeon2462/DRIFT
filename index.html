@@ -1,0 +1,2372 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>DRIFT — V13.1</title>
+<style>
+  html, body {
+    margin: 0;
+    width: 100%;
+    height: 100%;
+    overflow: hidden;
+    background: #02060a;
+    font-family: Arial, Helvetica, sans-serif;
+  }
+
+  canvas {
+    display: block;
+    width: 100vw;
+    height: 100vh;
+    background: #03111a;
+  }
+
+  #titleScreen, #message, #chapterCard, #hint, #fade, #chapterReveal, #integrityHUD {
+    position: fixed;
+    pointer-events: none;
+  }
+
+  #integrityHUD {
+    top: 4.2%;
+    left: 4%;
+    color: rgba(226,239,246,.86);
+    text-transform: uppercase;
+    letter-spacing: .18em;
+    font-size: 11px;
+    opacity: 0;
+    transition: opacity .5s ease;
+    text-shadow: 0 0 10px rgba(135,200,225,.16);
+  }
+
+  #integrityLabel {
+    margin-bottom: 9px;
+  }
+
+  #integrityBars {
+    display: flex;
+    gap: 6px;
+  }
+
+  .integrityBar {
+    width: 34px;
+    height: 6px;
+    border: 1px solid rgba(205,228,238,.48);
+    background: rgba(190,220,232,.10);
+  }
+
+  .integrityBar > span {
+    display: block;
+    width: 100%;
+    height: 100%;
+    background: rgba(220,238,246,.88);
+    box-shadow: 0 0 7px rgba(160,215,235,.18);
+    transition: width .22s ease, opacity .22s ease;
+  }
+
+
+  #coronaHUD {
+    position: fixed;
+    top: 10.2%;
+    left: 4%;
+    width: 154px;
+    color: rgba(229,237,240,.58);
+    text-transform: uppercase;
+    letter-spacing: .18em;
+    font-size: 9px;
+    opacity: 0;
+    transition: opacity .28s ease;
+    pointer-events: none;
+  }
+  #coronaTrack {
+    margin-top: 7px;
+    width: 100%;
+    height: 3px;
+    background: rgba(218,230,235,.10);
+    overflow: hidden;
+  }
+  #coronaFill {
+    width: 0%;
+    height: 100%;
+    background: rgba(221,208,164,.76);
+    box-shadow: 0 0 8px rgba(226,205,142,.22);
+    transition: width .08s linear;
+  }
+
+  #titleScreen {
+    inset: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+    color: rgba(234,241,245,.93);
+    letter-spacing: .32em;
+  }
+
+  #titleMain {
+    font-size: clamp(34px, 7vw, 84px);
+    font-weight: 400;
+    letter-spacing: .42em;
+    margin-right: -.42em;
+  }
+
+  #titleSub {
+    margin-top: 22px;
+    font-size: clamp(10px, 1.2vw, 14px);
+    color: rgba(225,235,240,.44);
+    letter-spacing: .23em;
+  }
+
+  #message {
+    top: 12%;
+    left: 50%;
+    transform: translateX(-50%);
+    color: rgba(232,241,246,.95);
+    font-size: clamp(11px, 1.35vw, 16px);
+    letter-spacing: .28em;
+    text-transform: uppercase;
+    white-space: nowrap;
+    opacity: 0;
+    transition: opacity .8s ease;
+    text-shadow: 0 0 10px rgba(210,235,245,.12);
+  }
+
+  #chapterCard {
+    left: 5%;
+    bottom: 5%;
+    color: rgba(218,231,238,.4);
+    font-size: 11px;
+    letter-spacing: .22em;
+    text-transform: uppercase;
+  }
+
+  #hint {
+    right: 4%;
+    bottom: 4%;
+    color: rgba(219,232,239,.26);
+    font-size: 10px;
+    letter-spacing: .14em;
+  }
+
+  #fade {
+    inset: 0;
+    background: #010204;
+    opacity: 0;
+    transition: opacity 1s ease;
+  }
+
+  #chapterReveal {
+    inset: 0;
+    display: none;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+    color: rgba(235,239,242,.88);
+    letter-spacing: .25em;
+    text-transform: uppercase;
+  }
+
+  #chapterReveal .small {
+    font-size: 11px;
+    opacity: .42;
+    margin-bottom: 14px;
+  }
+
+  #chapterReveal .big {
+    font-size: clamp(22px, 4vw, 46px);
+    font-weight: 400;
+  }
+
+  #gameOver {
+    position: fixed;
+    inset: 0;
+    display: none;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+    background: rgba(1,3,6,.76);
+    color: rgba(235,242,246,.94);
+    z-index: 20;
+  }
+  #gameOver .word {
+    font-size: clamp(28px,5vw,58px);
+    font-weight: 400;
+    letter-spacing: .35em;
+    margin-right: -.35em;
+  }
+  #gameOver .sub {
+    margin-top: 16px;
+    font-size: 10px;
+    letter-spacing: .22em;
+    color: rgba(220,234,240,.52);
+  }
+  #retryBtn {
+    pointer-events: auto;
+    margin-top: 26px;
+    padding: 11px 22px;
+    border: 1px solid rgba(210,230,238,.36);
+    background: rgba(9,25,35,.48);
+    color: rgba(232,241,245,.88);
+    letter-spacing: .22em;
+    font-size: 10px;
+    cursor: pointer;
+  }
+  #retryBtn:hover { background: rgba(18,45,60,.58); }
+  #nearPulse {
+    position: fixed;
+    left: 50%;
+    top: 20%;
+    transform: translateX(-50%);
+    color: rgba(225,242,248,.68);
+    font-size: 9px;
+    letter-spacing: .24em;
+    opacity: 0;
+    transition: opacity .18s ease;
+    pointer-events: none;
+  }
+
+
+  #finalReveal {
+    position: fixed;
+    inset: 0;
+    display: none;
+    align-items: flex-end;
+    justify-content: center;
+    text-align: center;
+    box-sizing: border-box;
+    padding: 0 20px 6.5vh;
+    background:
+      linear-gradient(
+        to bottom,
+        rgba(3,2,5,0) 0%,
+        rgba(3,2,5,.02) 42%,
+        rgba(3,2,5,.26) 68%,
+        rgba(3,2,5,.72) 100%
+      );
+    color: rgba(244,237,239,.94);
+    z-index: 30;
+    pointer-events: none;
+  }
+  #finalReveal .panel {
+    width: min(820px, 90vw);
+    text-shadow: 0 2px 16px rgba(0,0,0,.78);
+  }
+  #finalReveal .kicker {
+    font-size: 10px;
+    letter-spacing: .28em;
+    text-transform: uppercase;
+    color: rgba(235,217,222,.46);
+    margin-bottom: 18px;
+  }
+  #finalReveal .line {
+    font-size: clamp(17px, 2.7vw, 36px);
+    font-weight: 400;
+    letter-spacing: .18em;
+    text-transform: uppercase;
+    margin: 12px 0;
+    opacity: 0;
+    transform: translateY(8px);
+    transition: opacity .8s ease, transform .8s ease;
+  }
+  #finalReveal .line.show {
+    opacity: 1;
+    transform: translateY(0);
+  }
+  #finalReveal .smallLine {
+    font-size: clamp(10px, 1.3vw, 14px);
+    letter-spacing: .22em;
+    color: rgba(235,220,224,.56);
+    margin-top: 20px;
+    opacity: 0;
+    transition: opacity .8s ease;
+  }
+  #finalReveal .smallLine.show { opacity: 1; }
+  #finalReveal .path {
+    margin-top: 30px;
+    font-size: 10px;
+    letter-spacing: .16em;
+    color: rgba(231,219,224,.42);
+    opacity: 0;
+    transition: opacity .8s ease;
+  }
+  #finalReveal .path.show { opacity: 1; }
+  #finalReveal .returnHint {
+    margin-top: 34px;
+    font-size: 9px;
+    letter-spacing: .18em;
+    color: rgba(231,219,224,.28);
+    opacity: 0;
+    transition: opacity .8s ease;
+  }
+  #finalReveal .returnHint.show { opacity: 1; }
+
+</style>
+</head>
+
+<body>
+<canvas id="game"></canvas>
+
+<div id="titleScreen">
+  <div>
+    <div id="titleMain">DRIFT</div>
+    <div id="titleSub">Press Enter or click to begin</div>
+  </div>
+</div>
+
+<div id="message"></div>
+
+<div id="integrityHUD">
+  <div id="integrityLabel">INTEGRITY</div>
+  <div id="integrityBars">
+    <div class="integrityBar"><span></span></div>
+    <div class="integrityBar"><span></span></div>
+    <div class="integrityBar"><span></span></div>
+    <div class="integrityBar"><span></span></div>
+    <div class="integrityBar"><span></span></div>
+    <div class="integrityBar"><span></span></div>
+    <div class="integrityBar"><span></span></div>
+  </div>
+</div>
+
+<div id="coronaHUD">
+  <div>COATING</div>
+  <div id="coronaTrack"><div id="coronaFill"></div></div>
+</div>
+
+<div id="chapterCard"></div>
+<div id="hint">ARROW KEYS / WASD</div>
+<div id="fade"></div>
+
+<div id="chapterReveal">
+  <div>
+    <div class="small">Chapter 02</div>
+    <div class="big">HOST</div>
+  </div>
+</div>
+
+
+<div id="nearPulse">CLOSE</div>
+<div id="gameOver">
+  <div>
+    <div class="word" id="gameOverWord">CONSUMED</div>
+    <div class="sub" id="gameOverSub">INTEGRITY LOST</div>
+    <button id="retryBtn" type="button">RETRY</button>
+  </div>
+</div>
+
+
+<div id="finalReveal">
+  <div class="panel">
+    <div class="kicker">OBJECTIVE COMPLETE</div>
+    <div id="revealLocation" class="line">HUMAN BRAIN</div>
+    <div id="revealInterface" class="smallLine">BLOOD–BRAIN BARRIER CROSSED</div>
+    <div id="revealSpecimen" class="line">MICRO / NANOPLASTIC FRAGMENT</div>
+    <div id="revealFragmentation" class="smallLine"></div>
+    <div id="revealPath" class="path">OCEAN&nbsp;&nbsp;→&nbsp;&nbsp;…&nbsp;&nbsp;→&nbsp;&nbsp;BLOODSTREAM&nbsp;&nbsp;→&nbsp;&nbsp;BRAIN</div>
+    <div id="revealReturn" class="returnHint">PRESS ENTER TO RETURN</div>
+  </div>
+</div>
+
+<script>
+/* DRIFT V13.1 — BBB-state bugfix: immune pursuit and clot fragmentation remain active after the player first touches the BBB. */
+/* DRIFT V11.1 camera hotfix: final chapter now follows player on X and Y. */
+/*
+  DRIFT V11
+  Final-chapter gameplay revision:
+  final chapter gameplay: fast central flow vs calmer edges -> branching route choices
+  -> size-dependent shortcuts -> heartbeat-timed barrier -> slow placenta reveal.
+  No fetus is shown directly.
+*/
+(() => {
+  const canvas = document.getElementById('game');
+  const ctx = canvas.getContext('2d');
+  const titleScreen = document.getElementById('titleScreen');
+  const messageEl = document.getElementById('message');
+  const chapterCard = document.getElementById('chapterCard');
+  const fadeEl = document.getElementById('fade');
+  const chapterReveal = document.getElementById('chapterReveal');
+  const integrityHUD = document.getElementById('integrityHUD');
+  const integrityBars = [...document.querySelectorAll('.integrityBar > span')];
+  const gameOverEl = document.getElementById('gameOver');
+  const retryBtn = document.getElementById('retryBtn');
+  const nearPulse = document.getElementById('nearPulse');
+  const finalReveal = document.getElementById('finalReveal');
+  const revealLocation = document.getElementById('revealLocation');
+  const revealInterface = document.getElementById('revealInterface');
+  const revealSpecimen = document.getElementById('revealSpecimen');
+  const revealFragmentation = document.getElementById('revealFragmentation');
+  const revealPath = document.getElementById('revealPath');
+  const revealReturn = document.getElementById('revealReturn');
+  const hintEl = document.getElementById('hint');
+  const coronaHUD = document.getElementById('coronaHUD');
+  const coronaFill = document.getElementById('coronaFill');
+  const gameOverWord = document.getElementById('gameOverWord');
+  const gameOverSub = document.getElementById('gameOverSub');
+
+  let W = innerWidth;
+  let H = innerHeight;
+  let DPR = Math.min(devicePixelRatio || 1, 2);
+
+  const WORLD_W = 9200;
+  const WORLD_H = 1200;
+  const MAX_INTEGRITY = 7;
+
+  let running = false;
+  let last = performance.now();
+  let time = 0;
+  let phase = 'calm'; // calm -> chase -> silence -> devoured / caught
+  let phaseTime = 0;
+  let finished = false;
+  let gameOver = false;
+  let obstacleClock = 0;
+  let patternIndex = 0;
+  let screenShake = 0;
+  let firstNearMiss = false;
+  let finalMode = false;
+  let finalState = 'flow';
+  let finalTime = 0;
+  let finalCameraX = 0;
+  let finalCameraY = 0;
+  let finalEnding = false;
+  let finalRevealReady = false;
+  let finalBarrierHinted = false;
+  let finalNeuralHinted = false;
+  let coronaHinted = false;
+  let coronaTimer = 0;
+  let finalPulseClock = 0;
+  let finalLastBeat = -1;
+  let finalFlowTravel = 0;
+  let finalWallDamageCooldown = 0;
+  let finalEntryHits = 0;
+  let finalEntryScale = 1;
+  let audioCtx = null;
+  const FINAL_W = 7600;
+  const FINAL_H = 1200;
+  const FINAL_BARRIER_X = 5050;
+  const FINAL_NEURAL_START = 5350;
+  const FINAL_GOAL_X = 7100;
+  const BBB_GAP_Y = 600;
+  const BBB_GAP = 66;
+  const BBB_MAX_SCALE = .56;
+  const finalCells = [];
+  const finalParticles = [];
+  const neuralSignals = [];
+  const neuronAnchors = [];
+  const immuneCells = [];
+  const proteinPickups = [];
+  const finalClots = [];
+  const finalDebris = [];
+  const finalNarrowings = [
+    {x:1450,y:390,gap:220,w:120},
+    {x:2600,y:790,gap:188,w:125},
+    {x:3720,y:455,gap:164,w:130}
+  ];
+
+  const keys = Object.create(null);
+  const obstacles = [];
+  const fragments = [];
+  const impactBits = [];
+
+  const player = {
+    x: 420,
+    y: 590,
+    vx: 0,
+    vy: 0,
+    r: 18,
+    scale: 1,
+    angle: 0,
+    invuln: 0,
+    hitFlash: 0,
+    hits: 0,
+    boostTimer: 0,
+    boostGlow: 0
+  };
+
+  const camera = { x: 0, y: 0, autoX: 0 };
+
+  const chaser = {
+    x: -600,
+    y: 590,
+    closeness: 0,
+    active: false,
+    stun: 0,
+    flinch: 0
+  };
+
+  const giant = { x: 8550, y: 600, mouthX: 8610, mouthY: 600 };
+
+  const rand = (a,b) => a + Math.random() * (b-a);
+  const clamp = (v,a,b) => Math.max(a, Math.min(b,v));
+
+  function resize() {
+    W = innerWidth;
+    H = innerHeight;
+    DPR = Math.min(devicePixelRatio || 1, 2);
+    canvas.width = Math.floor(W * DPR);
+    canvas.height = Math.floor(H * DPR);
+    canvas.style.width = W + 'px';
+    canvas.style.height = H + 'px';
+    ctx.setTransform(DPR,0,0,DPR,0,0);
+  }
+  addEventListener('resize', resize);
+  resize();
+
+  const farMotes = Array.from({length:170}, () => ({
+    x:rand(0,WORLD_W), y:rand(0,WORLD_H), r:rand(.7,2.2), a:rand(.035,.13), p:rand(0,Math.PI*2)
+  }));
+  const nearMotes = Array.from({length:120}, () => ({
+    x:rand(0,WORLD_W), y:rand(0,WORLD_H), r:rand(1.2,4.3), a:rand(.05,.16), p:rand(0,Math.PI*2)
+  }));
+  const fibers = Array.from({length:48}, () => ({
+    x:rand(250,WORLD_W-500), y:rand(100,WORLD_H-100), len:rand(28,105), a:rand(.025,.07), rot:rand(-1.3,1.3), sway:rand(.5,1.25), p:rand(0,Math.PI*2)
+  }));
+  const membranes = Array.from({length:26}, () => ({
+    x:rand(600,WORLD_W-500), y:rand(120,WORLD_H-150), w:rand(90,270), h:rand(40,155), a:rand(.018,.045), rot:rand(-.5,.5), p:rand(0,Math.PI*2)
+  }));
+  const distantMasses = [
+    {x:1200,y:270,rx:260,ry:100,a:.045,rot:.18},
+    {x:2150,y:760,rx:360,ry:115,a:.04,rot:-.14},
+    {x:3300,y:280,rx:520,ry:135,a:.035,rot:.06},
+    {x:4550,y:730,rx:420,ry:160,a:.037,rot:-.10},
+    {x:5800,y:270,rx:610,ry:145,a:.032,rot:.08},
+    {x:7000,y:700,rx:500,ry:165,a:.03,rot:-.06}
+  ];
+
+
+  for (let i=0;i<92;i++) {
+    finalCells.push({
+      x:rand(0,FINAL_BARRIER_X-180), y:rand(155,FINAL_H-155),
+      r:rand(18,38), a:rand(.14,.30), speed:rand(.75,1.22),
+      phase:rand(0,Math.PI*2), squash:rand(.42,.62), cool:0
+    });
+  }
+  for (let i=0;i<150;i++) {
+    finalParticles.push({
+      x:rand(0,FINAL_W), y:rand(120,FINAL_H-120),
+      r:rand(.7,2.4), a:rand(.03,.13), phase:rand(0,Math.PI*2)
+    });
+  }
+  for (let i=0;i<18;i++) {
+    neuronAnchors.push({
+      x:FINAL_NEURAL_START + i*115 + rand(-45,45),
+      y:rand(190,1010),
+      r:rand(34,72),
+      phase:rand(0,Math.PI*2)
+    });
+  }
+  for (let i=0;i<17;i++) {
+    neuralSignals.push({
+      offset:rand(0,1500),
+      baseY:rand(210,990),
+      amp:rand(40,170),
+      speed:rand(120,220),
+      phase:rand(0,Math.PI*2),
+      r:rand(10,16),
+      cool:0
+    });
+  }
+
+  // Protein/lipid clusters: collecting these creates a temporary masking coat.
+  [
+    [850,420],[1040,760],[1710,520],[1940,845],
+    [2820,360],[3040,720],[3920,520],[4170,845],
+    [4490,390],[4640,760]
+  ].forEach(([x,y],i)=>proteinPickups.push({x,y,r:11,phase:i*.73,collected:false}));
+
+  // White-cell-like pursuers distributed through the bloodstream section.
+  [
+    [1250,720],[2180,350],[3240,790],[4240,420],[4760,770]
+  ].forEach(([x,y],i)=>immuneCells.push({
+    x,y,homeX:x,homeY:y,vx:0,vy:0,r:44+((i%2)*7),phase:i*1.2,
+    state:'patrol',cool:0
+  }));
+
+  // Deliberate fragmentation opportunities before the BBB.
+  [
+    [4520,330,48],[4630,830,55],[4745,500,46],[4860,735,52],
+    [4925,350,45],[4935,835,49]
+  ].forEach(([x,y,r],i)=>finalClots.push({x,y,r,phase:i*.9,cool:0}));
+
+  function playerRadius() { return player.r * player.scale; }
+  function integrityLeft() { return Math.max(0, MAX_INTEGRITY - player.hits); }
+
+  function updateIntegrityHUD() {
+    const left = integrityLeft();
+    integrityBars.forEach((bar,i) => {
+      bar.style.width = i < left ? '100%' : '0%';
+      bar.style.opacity = i < left ? '1' : '.18';
+    });
+  }
+
+  function showMessage(text, ms=1800) {
+    messageEl.textContent = text;
+    messageEl.style.opacity = text ? '1' : '0';
+    clearTimeout(showMessage.t);
+    showMessage.t = setTimeout(() => messageEl.style.opacity = '0', ms);
+  }
+
+
+  function ensureAudio() {
+    try {
+      if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+      if (audioCtx.state === 'suspended') audioCtx.resume();
+    } catch (_) {}
+  }
+
+  function playHeartbeat() {
+    if (!audioCtx || audioCtx.state !== 'running') return;
+    const now = audioCtx.currentTime;
+    const thump = (when,freq,peak,dur) => {
+      const o=audioCtx.createOscillator();
+      const g=audioCtx.createGain();
+      o.type='sine'; o.frequency.setValueAtTime(freq,when);
+      o.frequency.exponentialRampToValueAtTime(Math.max(28,freq*.72),when+dur);
+      g.gain.setValueAtTime(.0001,when);
+      g.gain.exponentialRampToValueAtTime(peak,when+.018);
+      g.gain.exponentialRampToValueAtTime(.0001,when+dur);
+      o.connect(g); g.connect(audioCtx.destination);
+      o.start(when); o.stop(when+dur+.02);
+    };
+    thump(now,58,.16,.16);
+    thump(now+.145,46,.095,.19);
+  }
+
+  function pulseStrength() {
+    const period=1.08;
+    const p=(finalPulseClock%period)/period;
+    const g=(x,c,w)=>Math.exp(-Math.pow((x-c)/w,2));
+    return clamp(g(p,.055,.075)+.48*g(p,.19,.06),0,1);
+  }
+
+  function updateCoronaHUD() {
+    const max=6.5;
+    coronaHUD.style.opacity=(finalMode && (finalState==='flow'||finalState==='barrier') && coronaTimer>0)?'1':'0';
+    coronaFill.style.width=`${clamp(coronaTimer/max,0,1)*100}%`;
+  }
+
+  function finalGameOver(word='REMOVED', sub='IMMUNE RESPONSE') {
+    gameOver=true;
+    running=false;
+    gameOverWord.textContent=word;
+    gameOverSub.textContent=sub;
+    gameOverEl.style.display='flex';
+    coronaHUD.style.opacity='0';
+  }
+
+  function fragmentInFinal(pushY=0) {
+    if (player.invuln>0 || gameOver) return false;
+    player.invuln=.72;
+    player.hitFlash=.32;
+    player.hits=Math.min(MAX_INTEGRITY,player.hits+1);
+    player.scale=Math.max(.40,player.scale*.86);
+    updateIntegrityHUD();
+    for(let i=0;i<9;i++){
+      const life=rand(.7,1.5);
+      finalDebris.push({
+        x:player.x+rand(-playerRadius(),playerRadius()),
+        y:player.y+rand(-playerRadius(),playerRadius()),
+        vx:rand(-150,-35),vy:rand(-90,90)+pushY,
+        r:rand(1.2,3.0),life,maxLife:life
+      });
+    }
+    if(player.hits>=MAX_INTEGRITY){
+      finalGameOver('DISPERSED','INTEGRITY LOST');
+      return false;
+    }
+    return true;
+  }
+
+  function flashNearMiss() {
+    nearPulse.style.opacity = '1';
+    clearTimeout(flashNearMiss.t);
+    flashNearMiss.t = setTimeout(() => nearPulse.style.opacity = '0', 420);
+  }
+
+  function startGame() {
+    if (running || gameOver) return;
+    ensureAudio();
+    running = true;
+    titleScreen.style.display = 'none';
+    integrityHUD.style.opacity = '1';
+    chapterCard.textContent = '01 — CURRENT';
+    hintEl.textContent = 'ARROW KEYS / WASD';
+    updateIntegrityHUD();
+    setTimeout(() => showMessage('MOVE',1200),600);
+    setTimeout(() => showMessage('KEEP MOVING',1500),5200);
+  }
+
+  function resetGame() {
+    running = true;
+    gameOver = false;
+    finished = false;
+    phase = 'calm';
+    phaseTime = 0;
+    time = 0;
+    obstacleClock = 0;
+    patternIndex = 0;
+    screenShake = 0;
+    firstNearMiss = false;
+    finalMode = false;
+    finalState = 'flow';
+    finalTime = 0;
+    finalCameraX = 0;
+    finalCameraY = 0;
+    finalEnding = false;
+    finalRevealReady = false;
+    finalBarrierHinted = false;
+    finalNeuralHinted = false;
+    coronaHinted = false;
+    coronaTimer = 0;
+    finalPulseClock = 0;
+    finalLastBeat = -1;
+    finalFlowTravel = 0;
+    finalWallDamageCooldown = 0;
+    finalDebris.length = 0;
+    coronaHUD.style.opacity='0';
+    finalReveal.style.display = 'none';
+    [revealLocation,revealInterface,revealSpecimen,revealFragmentation,revealPath,revealReturn].forEach(el=>el.classList.remove('show'));
+    obstacles.length = 0;
+    fragments.length = 0;
+    impactBits.length = 0;
+
+    player.x = 420;
+    player.y = 590;
+    player.vx = 0;
+    player.vy = 0;
+    player.scale = 1;
+    player.angle = 0;
+    player.invuln = 0;
+    player.hitFlash = 0;
+    player.hits = 0;
+    player.boostTimer = 0;
+    player.boostGlow = 0;
+
+    camera.x = 0;
+    camera.y = 0;
+    camera.autoX = 0;
+
+    chaser.x = -600;
+    chaser.y = 590;
+    chaser.closeness = 0;
+    chaser.active = false;
+    chaser.stun = 0;
+    chaser.flinch = 0;
+
+    gameOverEl.style.display = 'none';
+    fadeEl.style.opacity = '0';
+    chapterReveal.style.display = 'none';
+    integrityHUD.style.opacity = '1';
+    chapterCard.textContent = '01 — CURRENT';
+    updateIntegrityHUD();
+    showMessage('MOVE',900);
+  }
+
+  function retryCurrent() {
+    if (finalMode) {
+      gameOver=false;
+      gameOverEl.style.display='none';
+      player.hits=finalEntryHits;
+      player.scale=finalEntryScale;
+      startFinalChapter(false,true);
+    } else resetGame();
+  }
+  retryBtn.addEventListener('click', retryCurrent);
+  addEventListener('keydown', e => {
+    keys[e.key.toLowerCase()] = true;
+    if ((e.key === 'f' || e.key === 'F') && !running && !gameOver && !finalMode) {
+      titleScreen.style.display = 'none';
+      player.hits = 3;
+      player.scale = .72;
+      updateIntegrityHUD();
+      startFinalChapter(true);
+      return;
+    }
+    if (e.key === 'Enter') {
+      if (finalRevealReady) {
+        finalRevealReady = false;
+        finalReveal.style.display = 'none';
+        titleScreen.style.display = 'flex';
+        finalMode = false;
+        finalEnding = false;
+        running = false;
+        chapterCard.textContent = '';
+        integrityHUD.style.opacity = '0';
+        hintEl.textContent = 'ARROW KEYS / WASD';
+        return;
+      }
+      if (gameOver) retryCurrent();
+      else if (!running && !finalMode) startGame();
+    }
+  });
+  addEventListener('keyup', e => {
+    keys[e.key.toLowerCase()] = false;
+  });
+  addEventListener('click', () => { if (!running && !gameOver) startGame(); });
+
+  function setPhase(next) {
+    phase = next;
+    phaseTime = 0;
+    if (next === 'chase') {
+      chaser.active = true;
+      showMessage("DON'T STOP",1400);
+    } else if (next === 'silence') {
+      obstacles.length = 0;
+      showMessage('...',800);
+    } else if (next === 'caught') {
+      obstacles.length = 0;
+      player.invuln = 999;
+      chaser.active = true;
+      showMessage('',100);
+    }
+  }
+
+  function obstacleRadius(o) {
+    if (o.kind === 'small') return o.r*.72;
+    if (o.kind === 'large') return o.r*.76;
+    if (o.kind === 'membrane') return o.r*.62;
+    return 0;
+  }
+
+  function addCircle(kind,x,y,r,vx,trash=false,vy=0) {
+    obstacles.push({
+      kind, trash, x, y, r, vx, vy,
+      phase:rand(0,Math.PI*2), rot:rand(-.45,.45), alive:true,
+      hitPlayer:false, nearAwarded:false, hitChaser:false
+    });
+  }
+
+  function addBarrier(x, centerY, gap, vx) {
+    const topY = 70;
+    const bottomY = WORLD_H-70;
+    const topH = Math.max(80, centerY-gap/2-topY);
+    const bottomStart = centerY+gap/2;
+    const bottomH = Math.max(80, bottomY-bottomStart);
+    const width = 130;
+    obstacles.push({kind:'barrier',part:'top',x,y:topY+topH/2,w:width,h:topH,vx,vy:0,alive:true,trash:false,phase:rand(0,6.28),nearAwarded:true,hitPlayer:false,hitChaser:false});
+    obstacles.push({kind:'barrier',part:'bottom',x,y:bottomStart+bottomH/2,w:width,h:bottomH,vx,vy:0,alive:true,trash:false,phase:rand(0,6.28),nearAwarded:true,hitPlayer:false,hitChaser:false});
+  }
+
+  function spawnPattern() {
+    if (phase !== 'chase') return;
+    const startX = camera.x + W + rand(180,320);
+    const progress = clamp((player.x-1400)/5600,0,1);
+    const type = patternIndex++ % 6;
+
+    if (type === 0) {
+      const cy = rand(250,WORLD_H-250);
+      const count = 5;
+      for (let i=0;i<count;i++) {
+        const trash = Math.random()<.10;
+        addCircle('small',startX+i*46,cy+(i-2)*42,rand(20,28),-rand(175,220),trash,rand(-8,8));
+      }
+    } else if (type === 1) {
+      addCircle('large',startX,rand(250,WORLD_H-250),rand(78,100),-rand(130,165),Math.random()<.10,rand(-6,6));
+      addCircle('small',startX+150,rand(180,WORLD_H-180),rand(20,27),-rand(180,225),Math.random()<.10,rand(-6,6));
+    } else if (type === 2) {
+      const cy = rand(360,840);
+      const gap = Math.max(46, (58-progress*18)*1.20);
+      addBarrier(startX,cy,gap,-rand(118,140));
+    } else if (type === 3) {
+      const cy = rand(260,WORLD_H-260);
+      for (let i=0;i<7;i++) {
+        const y = cy + Math.sin(i*.9)*120;
+        addCircle(i%3===0?'membrane':'small',startX+i*52,y,i%3===0?rand(55,70):rand(18,26),-rand(155,205),Math.random()<.10,rand(-8,8));
+      }
+    } else if (type === 4) {
+      const topLane = Math.random()<.5;
+      const baseY = topLane ? 250 : 900;
+      for (let i=0;i<4;i++) addCircle('large',startX+i*90,baseY+rand(-80,80),rand(60,82),-rand(130,160),Math.random()<.10,rand(-5,5));
+    } else {
+      addCircle('membrane',startX,rand(260,940),rand(82,112),-rand(120,145),Math.random()<.10,rand(-5,5));
+      addCircle('small',startX+150,rand(180,1020),rand(20,28),-rand(180,220),Math.random()<.10,rand(-5,5));
+      addCircle('small',startX+220,rand(180,1020),rand(20,28),-rand(180,220),Math.random()<.10,rand(-5,5));
+    }
+  }
+
+  function patternInterval() {
+    const progress = clamp((player.x-1400)/5600,0,1);
+    return 2.25-progress*.62;
+  }
+
+  function shedFragments(mult=1) {
+    const r = playerRadius();
+    const count = Math.floor(rand(6,10)*mult);
+    for (let i=0;i<count;i++) {
+      const life = rand(1.0,2.1);
+      fragments.push({
+        x:player.x+rand(-r,r), y:player.y+rand(-r,r),
+        vx:player.vx-rand(50,135), vy:player.vy+rand(-85,85),
+        r:rand(1.4,3.5)*player.scale, life, maxLife:life
+      });
+    }
+  }
+
+  function hitPlayer(o) {
+    if (player.invuln>0 || phase!=='chase') return;
+    o.hitPlayer = true;
+    player.invuln = .95;
+    player.hitFlash = .34;
+    player.hits = Math.min(MAX_INTEGRITY,player.hits+1);
+    player.scale = Math.max(.42,player.scale*.86);
+    updateIntegrityHUD();
+    shedFragments(1);
+    player.vx -= 45;
+    player.vy += (player.y<o.y?-1:1)*60;
+    screenShake = .32;
+
+    if (player.hits >= MAX_INTEGRITY) setPhase('caught');
+  }
+
+  function awardNearMiss() {
+    player.boostTimer = Math.max(player.boostTimer,1.15);
+    player.boostGlow = .55;
+    player.vx += 85;
+    flashNearMiss();
+    if (!firstNearMiss) {
+      firstNearMiss = true;
+      showMessage('CLOSE CALL',850);
+    }
+  }
+
+  function circleVsPlayer(o) {
+    const pr = playerRadius();
+    const rr = obstacleRadius(o);
+    const dx = player.x-o.x;
+    const dy = player.y-o.y;
+    const d = Math.hypot(dx,dy);
+    if (d < pr+rr) {
+      hitPlayer(o);
+    } else if (!o.nearAwarded && !o.hitPlayer && Math.abs(dx)<22 && d < pr+rr+32) {
+      o.nearAwarded = true;
+      awardNearMiss();
+    }
+  }
+
+  function barrierVsPlayer(o) {
+    const pr = playerRadius();
+    const left = o.x-o.w/2;
+    const right = o.x+o.w/2;
+    const top = o.y-o.h/2;
+    const bottom = o.y+o.h/2;
+    const nx = clamp(player.x,left,right);
+    const ny = clamp(player.y,top,bottom);
+    if (Math.hypot(player.x-nx,player.y-ny) < pr) hitPlayer(o);
+  }
+
+  function obstacleHitsChaser(o) {
+    if (!chaser.active || o.hitChaser || o.kind==='barrier' || phase!=='chase') return;
+    if (o.x > player.x-40) return;
+    const rr = obstacleRadius(o);
+    const d = Math.hypot(o.x-chaser.x,o.y-chaser.y);
+    if (d < rr+115) {
+      o.hitChaser = true;
+      o.alive = false;
+      chaser.stun = 1.15;
+      chaser.flinch = .35;
+      chaser.x -= 135;
+      screenShake = .24;
+      for (let i=0;i<12;i++) {
+        const life=rand(.5,1.1);
+        impactBits.push({x:o.x,y:o.y,vx:rand(-150,80),vy:rand(-110,110),r:rand(1,4),life,maxLife:life});
+      }
+    }
+  }
+
+  function updateObstacles(dt) {
+    if (phase==='chase') {
+      obstacleClock += dt;
+      if (obstacleClock>=patternInterval()) {
+        obstacleClock=0;
+        spawnPattern();
+      }
+    }
+
+    for (const o of obstacles) {
+      o.x += o.vx*dt;
+      o.y += (o.vy||0)*dt;
+      if (o.kind!=='barrier') o.y += Math.sin(time*1.5+(o.phase||0))*2.5*dt;
+      if (phase==='chase') {
+        if (o.kind==='barrier') barrierVsPlayer(o); else circleVsPlayer(o);
+        obstacleHitsChaser(o);
+      }
+      if (o.x < camera.x-420) o.alive=false;
+    }
+    for (let i=obstacles.length-1;i>=0;i--) if (!obstacles[i].alive) obstacles.splice(i,1);
+
+    for (const f of fragments) {
+      f.x+=f.vx*dt; f.y+=f.vy*dt; f.vx*=.985; f.vy*=.985; f.life-=dt;
+    }
+    for (let i=fragments.length-1;i>=0;i--) if (fragments[i].life<=0) fragments.splice(i,1);
+
+    for (const b of impactBits) {
+      b.x+=b.vx*dt; b.y+=b.vy*dt; b.vx*=.97; b.vy*=.97; b.life-=dt;
+    }
+    for (let i=impactBits.length-1;i>=0;i--) if (impactBits[i].life<=0) impactBits.splice(i,1);
+  }
+
+  function updatePlayer(dt) {
+    phaseTime += dt;
+    if (player.invuln>0) player.invuln-=dt;
+    if (player.hitFlash>0) player.hitFlash-=dt;
+    if (player.boostTimer>0) player.boostTimer-=dt;
+    if (player.boostGlow>0) player.boostGlow-=dt;
+    if (screenShake>0) screenShake-=dt;
+
+    if (phase==='caught') {
+      player.vx*=.93;
+      player.vy*=.93;
+      player.x+=player.vx*dt*.22;
+      player.y+=player.vy*dt*.22;
+      return;
+    }
+
+    let ax=0,ay=0;
+    if (keys['arrowleft']||keys['a']) ax-=1;
+    if (keys['arrowright']||keys['d']) ax+=1;
+    if (keys['arrowup']||keys['w']) ay-=1;
+    if (keys['arrowdown']||keys['s']) ay+=1;
+    if (ax&&ay) { ax*=.7071; ay*=.7071; }
+
+    const agility=1+(1-player.scale)*.55;
+    const accel=305*agility;
+    const horizontalAccel=accel*1.25;
+    const drag=2.16-(1-player.scale)*.28;
+    let maxSpeed=(phase==='chase'?260:245)*(1+(1-player.scale)*.15);
+    if (player.boostTimer>0) maxSpeed*=1.23;
+    const forwardFlow=phase==='calm'?42:phase==='chase'?56:18;
+
+    player.vx += (ax*horizontalAccel+forwardFlow+(ax>0?28:0)+(player.boostTimer>0?40:0))*dt;
+    player.vy += ay*accel*dt;
+    const currentForce=5+(1-player.scale)*14;
+    player.vy += Math.sin(time*1.25+player.x*.0023)*currentForce*dt;
+    if (phase==='chase') player.vy += Math.sin(time*2.3)*8*dt;
+
+    if (phase!=='devoured') {
+      player.vx -= player.vx*drag*dt;
+      player.vy -= player.vy*drag*dt;
+    }
+
+    const speed=Math.hypot(player.vx,player.vy);
+    if (speed>maxSpeed && phase!=='devoured') {
+      player.vx=player.vx/speed*maxSpeed;
+      player.vy=player.vy/speed*maxSpeed;
+    }
+
+    if (phase!=='devoured') {
+      player.x+=player.vx*dt;
+      player.y+=player.vy*dt;
+      player.x=clamp(player.x,camera.autoX+90,Math.min(camera.autoX+W*.80,WORLD_W-150));
+      player.y=clamp(player.y,88,WORLD_H-88);
+    }
+    player.angle += dt*(.35+speed*.0027);
+
+    if (phase==='calm' && player.x>1400) {
+      setPhase('chase');
+      chaser.x=player.x-900;
+      chaser.y=player.y;
+    }
+    if (phase==='chase' && player.x>7200) {
+      setPhase('silence');
+      chaser.active=false;
+    }
+    if (phase==='silence' && phaseTime>2.1) setPhase('devoured');
+
+    if (phase==='devoured') {
+      const dx=giant.mouthX-player.x;
+      const dy=giant.mouthY-player.y;
+      const d=Math.max(1,Math.hypot(dx,dy));
+      const pull=190+phaseTime*175;
+      player.vx+=(dx/d)*pull*dt;
+      player.vy+=(dy/d)*pull*dt;
+      player.vx*=.994; player.vy*=.994;
+      player.x+=player.vx*dt; player.y+=player.vy*dt;
+
+      const cdx=giant.mouthX-chaser.x;
+      const cdy=giant.mouthY-chaser.y;
+      const cd=Math.max(1,Math.hypot(cdx,cdy));
+      chaser.x+=(cdx/cd)*(170+phaseTime*120)*dt;
+      chaser.y+=(cdy/cd)*(170+phaseTime*120)*dt;
+      if (d<65 || phaseTime>5.1) finishChapter();
+    }
+  }
+
+  function updateChaser(dt) {
+    if (phase==='caught') {
+      chaser.active=true;
+      chaser.stun=0;
+      const dx=player.x-chaser.x;
+      const dy=player.y-chaser.y;
+      const d=Math.max(1,Math.hypot(dx,dy));
+      chaser.x+=(dx/d)*(260+phaseTime*130)*dt;
+      chaser.y+=(dy/d)*(260+phaseTime*130)*dt;
+      chaser.closeness=clamp(1-d/560,0,1);
+      if (d<55 || phaseTime>3.0) triggerGameOver();
+      return;
+    }
+    if (!chaser.active) return;
+
+    if (chaser.stun>0) {
+      chaser.stun-=dt;
+      chaser.x-=55*dt;
+      if (chaser.flinch>0) chaser.flinch-=dt;
+      return;
+    }
+
+    const desiredGap=300;
+    const targetX=player.x-desiredGap;
+    const chaseSpeed=118+Math.max(0,135-(player.x-chaser.x-desiredGap))*.15;
+    chaser.x+=clamp(targetX-chaser.x,-90,chaseSpeed)*dt;
+    chaser.y+=(player.y-chaser.y)*(.72*dt);
+    chaser.y+=Math.sin(time*1.1)*10*dt;
+    const gap=player.x-chaser.x;
+    chaser.closeness=clamp(1-(gap-180)/520,0,1);
+    if (gap<235) {
+      player.vx+=95*dt;
+      player.vy+=Math.sin(time*4)*20*dt;
+    }
+  }
+
+  function updateCamera(dt) {
+    const autoSpeed=phase==='calm'?32:phase==='chase'?47:phase==='silence'?12:phase==='caught'?8:30;
+    camera.autoX=Math.min(camera.autoX+autoSpeed*dt,WORLD_W-W);
+    const desiredX=clamp(player.x-W*.38,camera.autoX,WORLD_W-W);
+    const desiredY=clamp(player.y-H*.52,0,WORLD_H-H);
+    const ease=1-Math.pow(.002,dt);
+    camera.x+=(desiredX-camera.x)*ease;
+    camera.y+=(desiredY-camera.y)*ease;
+    camera.x=Math.max(camera.x,camera.autoX);
+  }
+
+  function triggerGameOver() {
+    if (gameOver) return;
+    gameOver=true;
+    running=false;
+    fadeEl.style.opacity='1';
+    integrityHUD.style.opacity='.35';
+    setTimeout(() => {
+      fadeEl.style.opacity='0';
+      gameOverEl.style.display='flex';
+    },650);
+  }
+
+  function finishChapter() {
+    if (finalMode || finished) return;
+    running=false;
+    fadeEl.style.opacity='1';
+    chapterCard.textContent='';
+    setTimeout(() => {
+      chapterReveal.querySelector('.small').textContent='Final Chapter';
+      chapterReveal.querySelector('.big').textContent='BARRIER';
+      chapterReveal.style.display='flex';
+      setTimeout(() => {
+        chapterReveal.style.display='none';
+        startFinalChapter(false);
+        fadeEl.style.opacity='0';
+      },1800);
+    },950);
+  }
+
+  function startFinalChapter(shortcut=false,retry=false) {
+    ensureAudio();
+    finalMode = true;
+    finalState = 'flow';
+    finalTime = 0;
+    finalCameraX = 0;
+    finalCameraY = 0;
+    finalEnding = false;
+    finalRevealReady = false;
+    finalReveal.style.display = 'none';
+    [revealLocation,revealInterface,revealSpecimen,revealFragmentation,revealPath,revealReturn]
+      .forEach(el=>el.classList.remove('show'));
+    finished = false;
+    gameOver = false;
+    running = true;
+    phase = 'final';
+    phaseTime = 0;
+    obstacles.length = 0;
+    fragments.length = 0;
+    impactBits.length = 0;
+    chaser.active = false;
+    finalBarrierHinted = false;
+    finalNeuralHinted = false;
+    coronaHinted = false;
+    coronaTimer = 0;
+    finalPulseClock = 0;
+    finalLastBeat = -1;
+    finalFlowTravel = 0;
+    finalWallDamageCooldown = 0;
+    finalDebris.length = 0;
+    coronaHUD.style.opacity='0';
+    gameOverEl.style.display='none';
+
+    proteinPickups.forEach(p=>p.collected=false);
+    immuneCells.forEach(c=>{
+      c.x=c.homeX; c.y=c.homeY; c.vx=0; c.vy=0; c.state='patrol'; c.cool=0;
+    });
+    finalClots.forEach(c=>c.cool=0);
+
+    player.x = 330;
+    player.y = 600;
+    player.vx = 0;
+    player.vy = 0;
+    player.angle = 0;
+    player.invuln = 0;
+    player.hitFlash = 0;
+    player.boostTimer = 0;
+    player.boostGlow = 0;
+    if (shortcut && !retry) {
+      player.hits = 3;
+      player.scale = .72;
+    }
+    if (!retry) {
+      finalEntryHits=player.hits;
+      finalEntryScale=player.scale;
+    }
+
+    integrityHUD.style.opacity = '1';
+    chapterCard.textContent = 'FINAL — BARRIER';
+    hintEl.textContent = 'ARROWS / WASD';
+    updateIntegrityHUD();
+    updateCoronaHUD();
+    showMessage('FOLLOW THE PULSE',1500);
+  }
+
+  function finalVesselBounds(x) {
+    const pulse=pulseStrength();
+    const contraction=44*pulse;
+    const wave=Math.sin(x*.0024+time*.42)*30+Math.sin(x*.006)*12;
+    return {top:120+wave+contraction,bottom:1080-wave*.50-contraction};
+  }
+
+  function finalFlowProfile(y) {
+    const pulse=pulseStrength();
+    const center=Math.exp(-Math.pow((y-600)/205,2));
+    return {
+      forward:24 + 24*center + 150*pulse*(.55+.45*center),
+      turbulence:3 + 9*center + 18*pulse*center,
+      center,pulse
+    };
+  }
+
+  function narrowingGap(n) {
+    return {y:n.y+Math.sin(time*.48+n.x*.003)*20,gap:n.gap};
+  }
+
+  function neuralSignalPosition(s) {
+    const span=FINAL_GOAL_X-FINAL_NEURAL_START-80;
+    const x=FINAL_NEURAL_START + ((time*s.speed+s.offset)%span);
+    const y=s.baseY + Math.sin(x*.006+s.phase+time*.35)*s.amp;
+    return {x,y};
+  }
+
+  function updateFinalDebris(dt){
+    for(let i=finalDebris.length-1;i>=0;i--){
+      const d=finalDebris[i];
+      d.life-=dt; d.x+=d.vx*dt; d.y+=d.vy*dt;
+      d.vx*=Math.pow(.34,dt); d.vy*=Math.pow(.46,dt);
+      if(d.life<=0) finalDebris.splice(i,1);
+    }
+  }
+
+  function updateFinalChapter(dt) {
+    finalTime += dt;
+    if (player.hitFlash>0) player.hitFlash-=dt;
+    if (player.invuln>0) player.invuln-=dt;
+    finalWallDamageCooldown=Math.max(0,finalWallDamageCooldown-dt);
+    coronaTimer=Math.max(0,coronaTimer-dt);
+    updateCoronaHUD();
+    updateFinalDebris(dt);
+
+    let ax=0, ay=0;
+    if (keys['arrowleft']||keys['a']) ax-=1;
+    if (keys['arrowright']||keys['d']) ax+=1;
+    if (keys['arrowup']||keys['w']) ay-=1;
+    if (keys['arrowdown']||keys['s']) ay+=1;
+    if (ax&&ay) { ax*=.7071; ay*=.7071; }
+
+    if (finalState==='flow' || finalState==='barrier') {
+      finalPulseClock+=dt;
+      const period=1.08;
+      const beat=Math.floor(finalPulseClock/period);
+      if(beat!==finalLastBeat){
+        finalLastBeat=beat;
+        playHeartbeat();
+        screenShake=Math.max(screenShake,.10);
+      }
+      const pulse=pulseStrength();
+      finalFlowTravel+=dt*(30+175*pulse);
+
+      const vb=finalVesselBounds(player.x);
+      const pr=playerRadius();
+      const fp=finalFlowProfile(player.y);
+      const accel=305*(1+(1-player.scale)*.28)*(1-.28*pulse);
+      const barrierSlow=finalState==='barrier'?.72:1;
+      player.vx+=(ax*accel + fp.forward*barrierSlow + (ax>0?18:0))*dt;
+      player.vy+=ay*accel*dt;
+      player.vy+=Math.sin(time*1.55+player.x*.0025)*fp.turbulence*dt;
+      player.vx-=player.vx*(1.75+.25*(1-pulse))*dt;
+      player.vy-=player.vy*(1.95+.55*(1-pulse))*dt;
+
+      const max=(210+95*pulse)*(1+(1-player.scale)*.12);
+      const sp=Math.hypot(player.vx,player.vy);
+      if(sp>max){player.vx=player.vx/sp*max;player.vy=player.vy/sp*max;}
+      player.x+=player.vx*dt;
+      player.y+=player.vy*dt;
+      player.angle+=dt*(.24+sp*.0025);
+
+      // Vessel-wall contact is usually a bounce. Near the BBB it can fragment the player.
+      const minY=vb.top+pr+13, maxY=vb.bottom-pr-13;
+      if(player.y<minY || player.y>maxY){
+        const fromTop=player.y<minY;
+        player.y=fromTop?minY:maxY;
+        player.vy=(fromTop?1:-1)*Math.max(42,Math.abs(player.vy)*.58);
+        player.hitFlash=.10;
+        if(player.x>4400 && finalWallDamageCooldown<=0){
+          finalWallDamageCooldown=.9;
+          if(fragmentInFinal(fromTop?55:-55)) showMessage('FRAGMENTED',520);
+        }
+      }
+
+      if (finalState==='flow') {
+        // Red blood cells become much faster during each systolic surge.
+        for (const c of finalCells) {
+          c.cool=Math.max(0,(c.cool||0)-dt);
+          const cx=((c.x-finalFlowTravel*c.speed)%FINAL_BARRIER_X+FINAL_BARRIER_X)%FINAL_BARRIER_X;
+          const cy=c.y+Math.sin(time*.8+c.phase)*15;
+          const dx=player.x-cx, dy=player.y-cy;
+          const rr=pr+c.r*.53;
+          if(c.cool<=0 && dx*dx+dy*dy<rr*rr){
+            c.cool=.65;
+            player.vx-=55+70*pulse;
+            player.vy+=(dy>=0?1:-1)*(70+45*pulse);
+            player.hitFlash=.13;
+          }
+        }
+
+        // Single-path precision constrictions: the calm beat window is easier to steer through.
+        for(const n of finalNarrowings){
+          if(Math.abs(player.x-n.x)<n.w/2+pr){
+            const o=narrowingGap(n);
+            const pass=Math.abs(player.y-o.y)<o.gap/2-pr-6;
+            if(!pass){
+              player.x=Math.min(player.x,n.x-n.w/2-pr-2);
+              player.vx=Math.min(player.vx,-35-55*pulse);
+              player.vy+=(player.y<o.y?-1:1)*(24+34*pulse);
+              player.hitFlash=.10;
+            }
+          }
+        }
+
+        // Collectible protein/lipid clusters create a temporary masking corona.
+        for(const p of proteinPickups){
+          if(p.collected) continue;
+          const dx=player.x-p.x,dy=player.y-p.y;
+          if(dx*dx+dy*dy<Math.pow(pr+p.r+7,2)){
+            p.collected=true;
+            coronaTimer=Math.min(6.5,coronaTimer+4.3);
+            updateCoronaHUD();
+            showMessage('COATED',600);
+          }
+        }
+
+        // White-cell pursuit. The coating immediately suppresses pursuit until it wears off.
+        for(const c of immuneCells){
+          c.cool=Math.max(0,c.cool-dt);
+          const dx=player.x-c.x,dy=player.y-c.y;
+          const d=Math.max(1,Math.hypot(dx,dy));
+          const sees=coronaTimer<=.05 && d<330 && Math.abs(player.x-c.x)<360;
+          if(sees) c.state='chase';
+          else if(coronaTimer>0 || d>470) c.state='patrol';
+
+          if(c.state==='chase'){
+            const chaseAccel=235;
+            c.vx+=(dx/d)*chaseAccel*dt;
+            c.vy+=(dy/d)*chaseAccel*dt;
+            const ms=178;
+            const cs=Math.hypot(c.vx,c.vy);
+            if(cs>ms){c.vx=c.vx/cs*ms;c.vy=c.vy/cs*ms;}
+            if(!coronaHinted && d<250){
+              coronaHinted=true;
+              showMessage('ABSORB THE GLOW',1200);
+            }
+          }else{
+            const tx=c.homeX+Math.sin(time*.45+c.phase)*70;
+            const ty=c.homeY+Math.sin(time*.7+c.phase)*115;
+            c.vx+=(tx-c.x)*.75*dt;
+            c.vy+=(ty-c.y)*.75*dt;
+            c.vx*=Math.pow(.16,dt); c.vy*=Math.pow(.16,dt);
+          }
+          c.x+=c.vx*dt;c.y+=c.vy*dt;
+          const cvb=finalVesselBounds(c.x);
+          c.y=clamp(c.y,cvb.top+c.r,cvb.bottom-c.r);
+
+          const ndx=player.x-c.x,ndy=player.y-c.y;
+          if(coronaTimer<=.05 && ndx*ndx+ndy*ndy<Math.pow(pr+c.r*.72,2)){
+            finalGameOver('REMOVED','IMMUNE RESPONSE');
+            return;
+          }
+        }
+
+        // Clots are avoidable everywhere except when the player deliberately wants to fragment before the BBB.
+        for(const c of finalClots){
+          c.cool=Math.max(0,c.cool-dt);
+          const dx=player.x-c.x,dy=player.y-c.y;
+          if(c.cool<=0 && dx*dx+dy*dy<Math.pow(pr+c.r*.72,2)){
+            c.cool=.85;
+            if(fragmentInFinal(dy>=0?65:-65)){
+              player.vx=-75; player.vy+=(dy>=0?1:-1)*80;
+              showMessage('FRAGMENTED',520);
+            }
+          }
+        }
+
+        if(player.x>4620 && !finalBarrierHinted){
+          finalBarrierHinted=true;
+          showMessage('THE GAP IS TOO SMALL',1300);
+        }
+        if(player.x>4860){
+          finalState='barrier'; finalTime=0;
+          player.vx=Math.min(player.vx,120);
+        }
+      }
+
+      if(finalState==='barrier'){
+        // V13.1 bugfix: immune pursuit and clot collisions must continue after the
+        // player first touches the BBB. In V13 these lived only inside the `flow`
+        // branch, so changing to `barrier` silently disabled both mechanics.
+        for(const c of immuneCells){
+          c.cool=Math.max(0,c.cool-dt);
+          const dx=player.x-c.x,dy=player.y-c.y;
+          const d=Math.max(1,Math.hypot(dx,dy));
+          const sees=coronaTimer<=.05 && d<350 && Math.abs(player.x-c.x)<390;
+          if(sees) c.state='chase';
+          else if(coronaTimer>0 || d>520) c.state='patrol';
+
+          if(c.state==='chase'){
+            const chaseAccel=245;
+            c.vx+=(dx/d)*chaseAccel*dt;
+            c.vy+=(dy/d)*chaseAccel*dt;
+            const ms=184;
+            const cs=Math.hypot(c.vx,c.vy);
+            if(cs>ms){c.vx=c.vx/cs*ms;c.vy=c.vy/cs*ms;}
+          }else{
+            const tx=c.homeX+Math.sin(time*.45+c.phase)*70;
+            const ty=c.homeY+Math.sin(time*.7+c.phase)*115;
+            c.vx+=(tx-c.x)*.75*dt;
+            c.vy+=(ty-c.y)*.75*dt;
+            c.vx*=Math.pow(.16,dt); c.vy*=Math.pow(.16,dt);
+          }
+          c.x+=c.vx*dt;c.y+=c.vy*dt;
+          const cvb=finalVesselBounds(c.x);
+          c.y=clamp(c.y,cvb.top+c.r,cvb.bottom-c.r);
+
+          const ndx=player.x-c.x,ndy=player.y-c.y;
+          if(coronaTimer<=.05 && ndx*ndx+ndy*ndy<Math.pow(pr+c.r*.72,2)){
+            finalGameOver('REMOVED','IMMUNE RESPONSE');
+            return;
+          }
+        }
+
+        for(const c of finalClots){
+          c.cool=Math.max(0,c.cool-dt);
+          const dx=player.x-c.x,dy=player.y-c.y;
+          if(c.cool<=0 && dx*dx+dy*dy<Math.pow(pr+c.r*.72,2)){
+            c.cool=.85;
+            if(fragmentInFinal(dy>=0?65:-65)){
+              player.vx=-75; player.vy+=(dy>=0?1:-1)*80;
+              showMessage('FRAGMENTED',520);
+            }
+          }
+        }
+
+        // One BBB. Success requires both sufficient fragmentation and precise alignment.
+        if(Math.abs(player.x-FINAL_BARRIER_X)<92+pr){
+          const sizeOK=player.scale<=BBB_MAX_SCALE;
+          const aligned=Math.abs(player.y-BBB_GAP_Y)<BBB_GAP/2-pr-4;
+          if(!(sizeOK&&aligned)){
+            player.x=Math.min(player.x,FINAL_BARRIER_X-95-pr);
+            player.vx=-105-80*pulse;
+            player.vy+=(player.y<BBB_GAP_Y?-1:1)*36;
+            player.hitFlash=.17;
+            if(!sizeOK) showMessage('TOO LARGE',720);
+          }
+        }
+        if(player.x>FINAL_BARRIER_X+125){
+          finalState='neural'; finalTime=0;
+          coronaTimer=0; updateCoronaHUD();
+          player.x=FINAL_NEURAL_START; player.vx=72; player.vy*=.35;
+          hintEl.textContent='ARROWS / WASD';
+          showMessage('FOLLOW THE SIGNAL',1800);
+        }
+      }
+
+    } else if (finalState==='neural') {
+      // Preserved from V12: weave through branching structures and electrical activity.
+      const accel=280*(1+(1-player.scale)*.25);
+      player.vx+=(ax*accel*.78+22+(ax>0?24:0))*dt;
+      player.vy+=ay*accel*dt;
+      player.vx-=player.vx*2.0*dt;
+      player.vy-=player.vy*2.25*dt;
+      const max=205*(1+(1-player.scale)*.12);
+      const sp=Math.hypot(player.vx,player.vy);
+      if(sp>max){player.vx=player.vx/sp*max;player.vy=player.vy/sp*max;}
+      player.x+=player.vx*dt;player.y+=player.vy*dt;
+      player.y=clamp(player.y,120,1080);
+      player.angle+=dt*(.22+sp*.002);
+
+      for(const s of neuralSignals){
+        s.cool=Math.max(0,(s.cool||0)-dt);
+        const p=neuralSignalPosition(s);
+        const dx=player.x-p.x,dy=player.y-p.y;
+        const rr=playerRadius()+s.r+9;
+        if(s.cool<=0&&dx*dx+dy*dy<rr*rr){
+          s.cool=.72;
+          player.x=Math.max(FINAL_NEURAL_START+20,player.x-150);
+          player.vx=-60;player.vy+=(dy>=0?1:-1)*105;player.hitFlash=.18;
+          if(!finalNeuralHinted){finalNeuralHinted=true;showMessage('AVOID THE PULSE',1200);}
+        }
+      }
+
+      if(player.x>FINAL_GOAL_X){
+        finalState='brainReveal';finalTime=0;player.vx=0;player.vy=0;
+        integrityHUD.style.opacity='0';chapterCard.textContent='';hintEl.textContent='';
+        showMessage('OBJECTIVE COMPLETE',2100);
+      }
+
+    } else if(finalState==='brainReveal'){
+      if(finalTime>5.4&&!finalEnding) beginFinalReveal();
+    }
+
+    if(finalState!=='brainReveal'){
+      const maxCamX=Math.max(0,FINAL_W-W);
+      const maxCamY=Math.max(0,FINAL_H-H);
+      const targetX=clamp(player.x-W*.38,0,maxCamX);
+      const targetY=clamp(player.y-H*.50,0,maxCamY);
+      const follow=1-Math.pow(.00035,dt);
+      finalCameraX+=(targetX-finalCameraX)*follow;
+      finalCameraY+=(targetY-finalCameraY)*follow;
+    }
+  }
+
+  function beginFinalReveal() {
+    if (finalEnding) return;
+    finalEnding=true;
+    running=false;
+    integrityHUD.style.opacity='0';
+    chapterCard.textContent='';
+    hintEl.textContent='';
+
+    // The brain is already visible. Text arrives only after the player has had time to recognize it.
+    finalReveal.style.display='flex';
+    const frag=player.hits<=1?'LOW':player.hits<=3?'MODERATE':'HIGH';
+    revealFragmentation.textContent=`FRAGMENTATION: ${frag}`;
+
+    setTimeout(()=>revealLocation.classList.add('show'),650);
+    setTimeout(()=>revealInterface.classList.add('show'),1550);
+    setTimeout(()=>revealSpecimen.classList.add('show'),2700);
+    setTimeout(()=>revealFragmentation.classList.add('show'),3500);
+    setTimeout(()=>revealPath.classList.add('show'),4450);
+    setTimeout(()=>{ revealReturn.classList.add('show'); finalRevealReady=true; },5700);
+  }
+
+  function worldToScreen(x,y,p=1) {
+    const shakeX=screenShake>0?rand(-5,5)*screenShake/.32:0;
+    const shakeY=screenShake>0?rand(-4,4)*screenShake/.32:0;
+    return {x:x-camera.x*p+shakeX,y:y-camera.y*p+shakeY};
+  }
+
+  function drawWaterBackground() {
+    const bg=ctx.createLinearGradient(0,0,0,H);
+    bg.addColorStop(0,'#123a52');
+    bg.addColorStop(.20,'#0d2d42');
+    bg.addColorStop(.55,'#082033');
+    bg.addColorStop(1,'#04111d');
+    ctx.fillStyle=bg; ctx.fillRect(0,0,W,H);
+
+    ctx.save(); ctx.globalCompositeOperation='screen';
+    for (let i=0;i<7;i++) {
+      const bx=((i*350-camera.x*.08)%(W+600))-180;
+      const ww=100+i*13;
+      const g=ctx.createLinearGradient(bx,0,bx+ww,0);
+      g.addColorStop(0,'rgba(145,210,238,0)');
+      g.addColorStop(.5,'rgba(145,210,238,.055)');
+      g.addColorStop(1,'rgba(145,210,238,0)');
+      ctx.fillStyle=g;
+      ctx.beginPath();
+      ctx.moveTo(bx,0); ctx.lineTo(bx+ww,0); ctx.lineTo(bx+ww*1.75,H*.62); ctx.lineTo(bx+ww*.38,H*.62); ctx.closePath(); ctx.fill();
+    }
+    ctx.restore();
+
+    const depth=ctx.createRadialGradient(W*.48,H*.42,0,W*.48,H*.42,Math.max(W,H)*.72);
+    depth.addColorStop(0,'rgba(45,115,155,.07)');
+    depth.addColorStop(.55,'rgba(20,70,105,.03)');
+    depth.addColorStop(1,'rgba(0,0,0,0)');
+    ctx.fillStyle=depth; ctx.fillRect(0,0,W,H);
+
+    if (phase==='chase' || phase==='caught') {
+      const pressure=.08+chaser.closeness*.27;
+      const g=ctx.createLinearGradient(0,0,W*.55,0);
+      g.addColorStop(0,`rgba(0,0,0,${pressure})`); g.addColorStop(1,'rgba(0,0,0,0)');
+      ctx.fillStyle=g; ctx.fillRect(0,0,W,H);
+    }
+  }
+
+  function drawTerrain() {
+    ctx.fillStyle='rgba(3,18,28,.42)';
+    ctx.beginPath(); ctx.moveTo(0,H);
+    for (let sx=-120;sx<W+180;sx+=120) {
+      const wx=sx+camera.x*.36;
+      const y=H*.78+Math.sin(wx*.0021)*42+Math.sin(wx*.0064)*18;
+      ctx.lineTo(sx,y);
+    }
+    ctx.lineTo(W,H); ctx.closePath(); ctx.fill();
+
+    ctx.fillStyle='rgba(2,12,20,.58)';
+    ctx.beginPath(); ctx.moveTo(0,H);
+    for (let sx=-100;sx<W+160;sx+=95) {
+      const wx=sx+camera.x*.60;
+      const y=H*.88+Math.sin(wx*.0035)*32+Math.sin(wx*.008)*13;
+      ctx.lineTo(sx,y);
+    }
+    ctx.lineTo(W,H); ctx.closePath(); ctx.fill();
+  }
+
+  function drawMotes(arr,p) {
+    for (const m of arr) {
+      const s=worldToScreen(m.x,m.y+Math.sin(time*.6+m.p)*8,p);
+      if (s.x<-20||s.x>W+20||s.y<-20||s.y>H+20) continue;
+      ctx.beginPath(); ctx.arc(s.x,s.y,m.r,0,Math.PI*2);
+      ctx.fillStyle=`rgba(180,218,232,${m.a})`; ctx.fill();
+    }
+  }
+
+  function drawFibers() {
+    ctx.lineCap='round';
+    for (const f of fibers) {
+      const s=worldToScreen(f.x,f.y,.91);
+      if (s.x<-130||s.x>W+130||s.y<-130||s.y>H+130) continue;
+      const rot=f.rot+Math.sin(time*f.sway+f.p)*.18;
+      const dx=Math.cos(rot)*f.len,dy=Math.sin(rot)*f.len;
+      ctx.strokeStyle=`rgba(160,202,218,${f.a})`; ctx.lineWidth=1.1;
+      ctx.beginPath(); ctx.moveTo(s.x-dx*.5,s.y-dy*.5);
+      ctx.quadraticCurveTo(s.x+Math.sin(time+f.p)*7,s.y+Math.cos(time*.8+f.p)*7,s.x+dx*.5,s.y+dy*.5); ctx.stroke();
+    }
+  }
+
+  function drawMembranes() {
+    for (const m of membranes) {
+      const s=worldToScreen(m.x,m.y+Math.sin(time*.33+m.p)*18,.83);
+      if (s.x<-300||s.x>W+300||s.y<-220||s.y>H+220) continue;
+      ctx.save(); ctx.translate(s.x,s.y); ctx.rotate(m.rot+Math.sin(time*.25+m.p)*.06);
+      ctx.strokeStyle=`rgba(120,175,195,${m.a})`; ctx.fillStyle=`rgba(80,135,158,${m.a*.25})`; ctx.lineWidth=1.7;
+      ctx.beginPath(); ctx.moveTo(-m.w*.5,0);
+      ctx.bezierCurveTo(-m.w*.18,-m.h*.55,m.w*.22,-m.h*.45,m.w*.5,0);
+      ctx.bezierCurveTo(m.w*.18,m.h*.55,-m.w*.22,m.h*.40,-m.w*.5,0);
+      ctx.closePath(); ctx.fill(); ctx.stroke(); ctx.restore();
+    }
+  }
+
+  function drawDistantMasses() {
+    for (const m of distantMasses) {
+      const s=worldToScreen(m.x,m.y,.67);
+      if (s.x<-800||s.x>W+800) continue;
+      ctx.save(); ctx.translate(s.x,s.y); ctx.rotate(m.rot);
+      const g=ctx.createRadialGradient(0,0,10,0,0,m.rx);
+      g.addColorStop(0,`rgba(3,18,27,${m.a*1.5})`); g.addColorStop(.55,`rgba(3,15,24,${m.a*1.1})`); g.addColorStop(1,'rgba(2,10,18,0)');
+      ctx.fillStyle=g; ctx.beginPath(); ctx.ellipse(0,0,m.rx,m.ry,0,0,Math.PI*2); ctx.fill(); ctx.restore();
+    }
+  }
+
+  function drawBarrier(o) {
+    const s=worldToScreen(o.x,o.y,1);
+    if (s.x<-250||s.x>W+250) return;
+    const x=s.x-o.w/2,y=s.y-o.h/2;
+    const grad=ctx.createLinearGradient(x,0,x+o.w,0);
+    grad.addColorStop(0,'rgba(1,4,7,.55)'); grad.addColorStop(.5,'rgba(0,2,4,.92)'); grad.addColorStop(1,'rgba(1,4,7,.45)');
+    ctx.fillStyle=grad;
+    ctx.beginPath();
+    ctx.moveTo(x,y);
+    for (let i=0;i<=6;i++) ctx.lineTo(x+o.w*(i/6),y+Math.sin(i*1.7+o.phase+time*.4)*12);
+    ctx.lineTo(x+o.w,y+o.h);
+    for (let i=6;i>=0;i--) ctx.lineTo(x+o.w*(i/6),y+o.h+Math.sin(i*1.4+o.phase+time*.35)*10);
+    ctx.closePath(); ctx.fill();
+  }
+
+  function drawObstacle(o) {
+    if (o.kind==='barrier') { drawBarrier(o); return; }
+    const s=worldToScreen(o.x,o.y,1);
+    if (s.x<-220||s.x>W+220||s.y<-180||s.y>H+180) return;
+    ctx.save(); ctx.translate(s.x,s.y); ctx.rotate(o.rot+Math.sin(time*.7+o.phase)*.07);
+    const alpha=o.kind==='small'?.94:.90;
+
+    if (o.kind==='small') {
+      ctx.fillStyle=`rgba(1,5,8,${alpha})`;
+      ctx.beginPath(); ctx.ellipse(0,0,o.r*1.05,o.r*.48,0,0,Math.PI*2); ctx.fill();
+      ctx.beginPath(); ctx.moveTo(-o.r*.85,0); ctx.lineTo(-o.r*1.45,-o.r*.48); ctx.lineTo(-o.r*1.18,0); ctx.lineTo(-o.r*1.45,o.r*.48); ctx.closePath(); ctx.fill();
+    } else if (o.kind==='large') {
+      ctx.fillStyle=`rgba(1,4,7,${alpha})`;
+      ctx.beginPath(); ctx.ellipse(0,0,o.r*1.25,o.r*.72,0,0,Math.PI*2); ctx.fill();
+      ctx.beginPath(); ctx.moveTo(-o.r,0); ctx.lineTo(-o.r*1.55,-o.r*.75); ctx.lineTo(-o.r*1.25,0); ctx.lineTo(-o.r*1.55,o.r*.75); ctx.closePath(); ctx.fill();
+    } else {
+      const g=ctx.createRadialGradient(0,0,5,0,0,o.r);
+      g.addColorStop(0,`rgba(1,6,10,${alpha*.90})`); g.addColorStop(.62,`rgba(2,10,16,${alpha*.58})`); g.addColorStop(1,'rgba(2,10,16,0)');
+      ctx.fillStyle=g; ctx.beginPath(); ctx.ellipse(0,0,o.r,o.r*.68,0,0,Math.PI*2); ctx.fill();
+      ctx.strokeStyle=`rgba(90,145,165,${alpha*.20})`; ctx.lineWidth=1.7;
+      ctx.beginPath(); ctx.moveTo(-o.r*.85,0); ctx.bezierCurveTo(-o.r*.3,-o.r*.72,o.r*.35,-o.r*.72,o.r*.9,0); ctx.stroke();
+      for (let i=-2;i<=2;i++) {
+        ctx.beginPath(); ctx.moveTo(i*o.r*.18,o.r*.18);
+        ctx.quadraticCurveTo(i*o.r*.2+Math.sin(time+i)*8,o.r*.72,i*o.r*.16+Math.cos(time*.7+i)*10,o.r*1.1); ctx.stroke();
+      }
+    }
+    ctx.restore();
+  }
+
+  function drawFragments() {
+    for (const f of fragments) {
+      const s=worldToScreen(f.x,f.y,1); const a=clamp(f.life/f.maxLife,0,1)*.58;
+      ctx.beginPath(); ctx.arc(s.x,s.y,f.r,0,Math.PI*2); ctx.fillStyle=`rgba(215,230,236,${a})`; ctx.fill();
+    }
+    for (const b of impactBits) {
+      const s=worldToScreen(b.x,b.y,1); const a=clamp(b.life/b.maxLife,0,1)*.5;
+      ctx.beginPath(); ctx.arc(s.x,s.y,b.r,0,Math.PI*2); ctx.fillStyle=`rgba(120,175,192,${a})`; ctx.fill();
+    }
+  }
+
+  function drawPlayer() {
+    const s=worldToScreen(player.x,player.y,1);
+    if (player.hitFlash>0 || player.boostGlow>0) {
+      const rr=player.hitFlash>0?68:54;
+      const g=ctx.createRadialGradient(s.x,s.y,0,s.x,s.y,rr);
+      g.addColorStop(0,player.hitFlash>0?'rgba(245,252,255,.28)':'rgba(170,225,245,.24)'); g.addColorStop(1,'rgba(200,235,245,0)');
+      ctx.fillStyle=g; ctx.fillRect(s.x-rr,s.y-rr,rr*2,rr*2);
+    }
+    const glow=ctx.createRadialGradient(s.x,s.y,0,s.x,s.y,52);
+    glow.addColorStop(0,'rgba(238,247,250,.30)'); glow.addColorStop(.38,'rgba(205,228,236,.13)'); glow.addColorStop(1,'rgba(180,205,215,0)');
+    ctx.fillStyle=glow; ctx.fillRect(s.x-55,s.y-55,110,110);
+
+    const blink=player.invuln>0 && player.invuln<2 && Math.floor(player.invuln*15)%2===0;
+    ctx.save(); ctx.globalAlpha=blink?.42:1; ctx.translate(s.x,s.y); ctx.rotate(player.angle); ctx.scale(player.scale,player.scale);
+    ctx.beginPath(); ctx.moveTo(-14,-5); ctx.quadraticCurveTo(-9,-13,-1,-11); ctx.lineTo(10,-7); ctx.quadraticCurveTo(15,0,10,8); ctx.lineTo(1,13); ctx.quadraticCurveTo(-11,11,-14,2); ctx.closePath();
+    ctx.fillStyle='rgba(225,234,238,.97)'; ctx.fill();
+    ctx.beginPath(); ctx.arc(2,-1,2.2,0,Math.PI*2); ctx.fillStyle='rgba(170,193,203,.55)'; ctx.fill(); ctx.restore();
+  }
+
+  function drawChaser() {
+    if (!chaser.active && phase!=='devoured' && phase!=='caught') return;
+    const s=worldToScreen(chaser.x,chaser.y,.98);
+    const c=phase==='caught'?1:phase==='devoured'?.8:chaser.closeness;
+    ctx.save(); ctx.translate(s.x,s.y);
+    if (chaser.flinch>0) ctx.rotate(Math.sin(time*35)*.08);
+    const rx=210+c*145,ry=115+c*75;
+    const g=ctx.createRadialGradient(0,0,20,0,0,rx);
+    g.addColorStop(0,`rgba(0,2,4,${.66+c*.22})`); g.addColorStop(.6,`rgba(0,2,4,${.48+c*.20})`); g.addColorStop(1,'rgba(0,2,4,0)');
+    ctx.fillStyle=g; ctx.beginPath(); ctx.ellipse(0,0,rx,ry,0,0,Math.PI*2); ctx.fill();
+    ctx.strokeStyle=`rgba(72,120,138,${.04+c*.10})`; ctx.lineWidth=5;
+    ctx.beginPath(); ctx.ellipse(72,10,78,26,0,0,Math.PI); ctx.stroke();
+    ctx.restore();
+  }
+
+  function drawGiant() {
+    if (phase!=='silence' && phase!=='devoured') return;
+    const s=worldToScreen(giant.x,giant.y,.99);
+    ctx.save(); ctx.translate(s.x,s.y);
+    const sc=phase==='silence'?clamp(phaseTime/2.1,0,1):1;
+    const rx=650*sc,ry=360*sc;
+    const g=ctx.createRadialGradient(80,0,10,80,0,rx);
+    g.addColorStop(0,'rgba(0,0,0,1)'); g.addColorStop(.55,'rgba(0,0,0,.94)'); g.addColorStop(1,'rgba(0,0,0,0)');
+    ctx.fillStyle=g; ctx.beginPath(); ctx.ellipse(120,0,rx,ry,0,0,Math.PI*2); ctx.fill();
+    ctx.restore();
+  }
+
+  function drawSuction() {
+    if (phase!=='devoured') return;
+    const m=worldToScreen(giant.mouthX,giant.mouthY,1);
+    ctx.strokeStyle=`rgba(150,205,222,${Math.min(.18,.04+phaseTime*.027)})`; ctx.lineWidth=1;
+    for (let i=0;i<26;i++) {
+      const a=i/26*Math.PI*2+time*.3; const r=150+(i%6)*34;
+      const x1=m.x-Math.cos(a)*r,y1=m.y-Math.sin(a)*r*.62;
+      ctx.beginPath(); ctx.moveTo(x1,y1); ctx.quadraticCurveTo(m.x-70+Math.sin(time+i)*18,m.y+Math.cos(time*.7+i)*24,m.x,m.y); ctx.stroke();
+    }
+  }
+
+  function drawForeground() {
+    const strength=phase==='chase'?.40:phase==='caught'?.48:.32;
+    const vg=ctx.createRadialGradient(W*.5,H*.48,Math.min(W,H)*.18,W*.5,H*.48,Math.max(W,H)*.75);
+    vg.addColorStop(0,'rgba(0,0,0,0)'); vg.addColorStop(1,`rgba(0,0,0,${strength})`);
+    ctx.fillStyle=vg; ctx.fillRect(0,0,W,H);
+  }
+
+
+  function finalToScreen(x,y) {
+    return {x:x-finalCameraX, y:y-finalCameraY};
+  }
+
+  function drawFinalBackground() {
+    const neural=finalState==='neural'||finalState==='brainReveal';
+    const g=ctx.createLinearGradient(0,0,0,H);
+    if(neural){
+      g.addColorStop(0,'#101923');g.addColorStop(.35,'#0a121d');g.addColorStop(.72,'#060b13');g.addColorStop(1,'#02050a');
+    }else{
+      g.addColorStop(0,'#43131e');g.addColorStop(.28,'#310d18');g.addColorStop(.62,'#1b0812');g.addColorStop(1,'#09050a');
+    }
+    ctx.fillStyle=g;ctx.fillRect(0,0,W,H);
+    const pulse=neural?0:pulseStrength();
+    const rg=ctx.createRadialGradient(W*.58,H*.48,0,W*.58,H*.48,Math.max(W,H)*.72);
+    if(neural){rg.addColorStop(0,'rgba(82,118,145,.06)');rg.addColorStop(.55,'rgba(35,55,78,.022)');}
+    else{rg.addColorStop(0,`rgba(155,48,72,${.075+.13*pulse})`);rg.addColorStop(.55,`rgba(92,24,45,${.025+.045*pulse})`);}
+    rg.addColorStop(1,'rgba(0,0,0,0)');ctx.fillStyle=rg;ctx.fillRect(0,0,W,H);
+  }
+
+  function drawFinalVesselWalls() {
+    ctx.save();
+    const pulse=pulseStrength();
+    ctx.fillStyle=`rgba(${42+Math.floor(18*pulse)},7,17,.90)`;
+    ctx.beginPath();ctx.moveTo(0,0);ctx.lineTo(W,0);
+    for(let sx=W;sx>=-80;sx-=56){
+      const wx=sx+finalCameraX;const vb=finalVesselBounds(wx);
+      ctx.lineTo(sx,vb.top-finalCameraY+Math.sin(wx*.008+time*.7)*8);
+    }
+    ctx.closePath();ctx.fill();
+    ctx.beginPath();ctx.moveTo(0,H);ctx.lineTo(W,H);
+    for(let sx=W;sx>=-80;sx-=56){
+      const wx=sx+finalCameraX;const vb=finalVesselBounds(wx);
+      ctx.lineTo(sx,vb.bottom-finalCameraY+Math.sin(wx*.007+time*.65)*9);
+    }
+    ctx.closePath();ctx.fill();
+
+    // Elastic inner lining becomes brighter at each contraction.
+    ctx.strokeStyle=`rgba(181,63,87,${.08+.16*pulse})`;ctx.lineWidth=2.2;
+    for(let sx=-30;sx<W+40;sx+=60){
+      const wx=sx+finalCameraX;const vb=finalVesselBounds(wx);
+      ctx.beginPath();ctx.moveTo(sx,vb.top-finalCameraY);ctx.lineTo(sx+60,finalVesselBounds(wx+60).top-finalCameraY);ctx.stroke();
+      ctx.beginPath();ctx.moveTo(sx,vb.bottom-finalCameraY);ctx.lineTo(sx+60,finalVesselBounds(wx+60).bottom-finalCameraY);ctx.stroke();
+    }
+    ctx.restore();
+  }
+
+  function drawFinalCells() {
+    for(const c of finalCells){
+      const x=((c.x-finalFlowTravel*c.speed)%FINAL_BARRIER_X+FINAL_BARRIER_X)%FINAL_BARRIER_X;
+      const s=finalToScreen(x,c.y+Math.sin(time*.8+c.phase)*15);
+      if(s.x<-90||s.x>W+90||s.y<-90||s.y>H+90)continue;
+      ctx.save();ctx.translate(s.x,s.y);ctx.rotate(Math.sin(time*.5+c.phase)*.22);
+      ctx.fillStyle=`rgba(116,25,46,${c.a})`;ctx.strokeStyle=`rgba(190,80,99,${c.a*.48})`;ctx.lineWidth=1.2;
+      ctx.beginPath();ctx.ellipse(0,0,c.r,c.r*c.squash,0,0,Math.PI*2);ctx.fill();ctx.stroke();ctx.restore();
+    }
+    for(const p of finalParticles){
+      const s=finalToScreen(p.x,p.y+Math.sin(time*.7+p.phase)*7);
+      if(s.x<-20||s.x>W+20)continue;
+      ctx.beginPath();ctx.arc(s.x,s.y,p.r,0,Math.PI*2);ctx.fillStyle=`rgba(225,175,187,${p.a})`;ctx.fill();
+    }
+  }
+
+  function drawFinalFlowStreams() {
+    const pulse=pulseStrength();
+    ctx.save();
+    const center=600-finalCameraY;
+    ctx.strokeStyle=`rgba(240,164,177,${.055+.12*pulse})`;
+    ctx.lineWidth=1+.9*pulse;
+    for(let i=0;i<11;i++){
+      const y=center-180+i*36+Math.sin(time*1.2+i)*8;
+      const shift=(finalFlowTravel*(.9+i*.045))%(W+260);
+      const len=110+170*pulse;
+      ctx.beginPath();ctx.moveTo(-260+shift,y);ctx.lineTo(-260+shift+len,y+Math.sin(i+time)*5);ctx.stroke();
+    }
+    ctx.restore();
+  }
+
+  function drawFinalNarrowing(n){
+    const sx=n.x-finalCameraX;if(sx<-190||sx>W+190)return;
+    const o=narrowingGap(n);const sy=o.y-finalCameraY;
+    const top=finalVesselBounds(n.x).top-finalCameraY;
+    const bottom=finalVesselBounds(n.x).bottom-finalCameraY;
+    const wall='rgba(50,8,21,.95)';ctx.fillStyle=wall;
+    ctx.fillRect(sx-n.w/2,top,n.w,Math.max(0,sy-o.gap/2-top));
+    ctx.fillRect(sx-n.w/2,sy+o.gap/2,n.w,Math.max(0,bottom-(sy+o.gap/2)));
+    ctx.strokeStyle='rgba(207,92,116,.22)';ctx.lineWidth=2;
+    ctx.beginPath();ctx.moveTo(sx-n.w/2,sy-o.gap/2);ctx.quadraticCurveTo(sx,sy-o.gap/2-13,sx+n.w/2,sy-o.gap/2);ctx.stroke();
+    ctx.beginPath();ctx.moveTo(sx-n.w/2,sy+o.gap/2);ctx.quadraticCurveTo(sx,sy+o.gap/2+13,sx+n.w/2,sy+o.gap/2);ctx.stroke();
+  }
+
+  function drawProteinPickups(){
+    for(const p of proteinPickups){
+      if(p.collected)continue;
+      const s=finalToScreen(p.x,p.y);if(s.x<-60||s.x>W+60)continue;
+      const breath=.72+.28*Math.sin(time*2.2+p.phase);
+      const gr=ctx.createRadialGradient(s.x,s.y,0,s.x,s.y,34);
+      gr.addColorStop(0,`rgba(239,222,159,${.35*breath})`);gr.addColorStop(.35,'rgba(212,184,116,.15)');gr.addColorStop(1,'rgba(190,150,80,0)');
+      ctx.fillStyle=gr;ctx.fillRect(s.x-36,s.y-36,72,72);
+      for(let i=0;i<4;i++){
+        const a=p.phase+i*Math.PI*.5+time*.18;ctx.beginPath();ctx.arc(s.x+Math.cos(a)*8,s.y+Math.sin(a)*7,3.5,0,Math.PI*2);ctx.fillStyle='rgba(239,224,174,.82)';ctx.fill();
+      }
+    }
+  }
+
+  function drawImmuneCells(){
+    for(const c of immuneCells){
+      const s=finalToScreen(c.x,c.y);if(s.x<-110||s.x>W+110)continue;
+      const chase=c.state==='chase'&&coronaTimer<=.05;
+      ctx.save();ctx.translate(s.x,s.y);
+      ctx.fillStyle=chase?'rgba(218,224,218,.72)':'rgba(190,202,198,.45)';
+      ctx.strokeStyle=chase?'rgba(244,246,238,.52)':'rgba(225,232,226,.22)';ctx.lineWidth=1.4;
+      ctx.beginPath();
+      const steps=20;
+      for(let i=0;i<=steps;i++){
+        const a=i/steps*Math.PI*2;const rr=c.r*(1+.13*Math.sin(a*5+c.phase+time*(chase?2.2:.6)));
+        const x=Math.cos(a)*rr,y=Math.sin(a)*rr*.82;if(i===0)ctx.moveTo(x,y);else ctx.lineTo(x,y);
+      }
+      ctx.closePath();ctx.fill();ctx.stroke();
+      ctx.beginPath();ctx.ellipse(0,0,c.r*.40,c.r*.28,.3,0,Math.PI*2);ctx.fillStyle='rgba(105,116,116,.28)';ctx.fill();
+      ctx.restore();
+      if(chase){
+        ctx.strokeStyle='rgba(238,242,235,.12)';ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(s.x,s.y);const ps=finalToScreen(player.x,player.y);ctx.lineTo(ps.x,ps.y);ctx.stroke();
+      }
+    }
+  }
+
+  function drawFinalClots(){
+    for(const c of finalClots){
+      const s=finalToScreen(c.x,c.y);if(s.x<-100||s.x>W+100)continue;
+      ctx.save();ctx.translate(s.x,s.y);ctx.rotate(.18*Math.sin(time*.5+c.phase));
+      ctx.fillStyle='rgba(38,5,15,.93)';ctx.strokeStyle='rgba(129,35,55,.28)';ctx.lineWidth=2;
+      ctx.beginPath();
+      for(let i=0;i<14;i++){
+        const a=i/14*Math.PI*2;const rr=c.r*(.82+.18*Math.sin(i*2.1+c.phase));const x=Math.cos(a)*rr,y=Math.sin(a)*rr*.70;
+        if(i===0)ctx.moveTo(x,y);else ctx.lineTo(x,y);
+      }
+      ctx.closePath();ctx.fill();ctx.stroke();ctx.restore();
+    }
+  }
+
+  function drawFinalDebris(){
+    for(const d of finalDebris){
+      const s=finalToScreen(d.x,d.y);const a=clamp(d.life/d.maxLife,0,1);
+      ctx.beginPath();ctx.arc(s.x,s.y,d.r,0,Math.PI*2);ctx.fillStyle=`rgba(235,220,225,${.65*a})`;ctx.fill();
+    }
+  }
+
+  function drawFinalBarrier() {
+    const sx=FINAL_BARRIER_X-finalCameraX;
+    if(sx<-280||sx>W+280||finalState==='neural'||finalState==='brainReveal')return;
+    const sy=BBB_GAP_Y-finalCameraY;
+    const top=70-finalCameraY,bottom=FINAL_H-70-finalCameraY;
+    const grad=ctx.createLinearGradient(sx-110,0,sx+110,0);
+    grad.addColorStop(0,'rgba(55,15,34,.24)');grad.addColorStop(.5,'rgba(90,27,50,.97)');grad.addColorStop(1,'rgba(55,15,34,.24)');ctx.fillStyle=grad;
+    ctx.fillRect(sx-104,top,208,Math.max(0,sy-BBB_GAP/2-top));
+    ctx.fillRect(sx-104,sy+BBB_GAP/2,208,Math.max(0,bottom-(sy+BBB_GAP/2)));
+    ctx.strokeStyle='rgba(211,109,133,.24)';ctx.lineWidth=1.7;
+    for(let y=top+18;y<bottom;y+=31){
+      if(y>sy-BBB_GAP/2-9&&y<sy+BBB_GAP/2+9)continue;
+      ctx.beginPath();ctx.moveTo(sx-106,y);ctx.bezierCurveTo(sx-38,y+8,sx+38,y-8,sx+106,y);ctx.stroke();
+    }
+    const eligible=player.scale<=BBB_MAX_SCALE;
+    const pg=ctx.createRadialGradient(sx,sy,0,sx,sy,54);
+    pg.addColorStop(0,eligible?'rgba(230,153,170,.18)':'rgba(120,70,86,.05)');pg.addColorStop(1,'rgba(100,40,60,0)');ctx.fillStyle=pg;ctx.fillRect(sx-58,sy-58,116,116);
+    ctx.strokeStyle=eligible?'rgba(236,163,178,.38)':'rgba(140,90,101,.14)';ctx.lineWidth=1.8;ctx.beginPath();ctx.ellipse(sx,sy,42,BBB_GAP*.44,0,0,Math.PI*2);ctx.stroke();
+  }
+
+  function tracePlacentaShape(cx,cy,r,zoom=1) {
+    ctx.beginPath();
+    const steps=72;
+    for (let i=0;i<=steps;i++) {
+      const a=i/steps*Math.PI*2;
+      const wobble=
+        1
+        + Math.sin(a*3+.4)*.045
+        + Math.sin(a*7-1.1)*.025
+        + Math.sin(a*11+.7)*.012;
+      const rr=r*wobble;
+      const x=cx+Math.cos(a)*rr*zoom;
+      const y=cy+Math.sin(a)*rr*.73*zoom;
+      if (i===0) ctx.moveTo(x,y);
+      else ctx.lineTo(x,y);
+    }
+    ctx.closePath();
+  }
+
+  function drawPlacentaVessels(cx,cy,r,zoom,alpha) {
+    ctx.save();
+    tracePlacentaShape(cx,cy,r,zoom);
+    ctx.clip();
+
+    const rootX=cx-r*.05*zoom;
+    const rootY=cy+r*.02*zoom;
+
+    for (let i=0;i<15;i++) {
+      const a=-Math.PI*.93 + i*(Math.PI*1.86/14);
+      const len=r*(.62 + .14*Math.sin(i*1.7))*zoom;
+      const endX=rootX+Math.cos(a)*len;
+      const endY=rootY+Math.sin(a)*len*.69;
+
+      const bendX=rootX+Math.cos(a+.16*Math.sin(i))*len*.47;
+      const bendY=rootY+Math.sin(a-.13*Math.cos(i))*len*.36;
+
+      ctx.strokeStyle=`rgba(199,69,91,${.52*alpha})`;
+      ctx.lineWidth=Math.max(1.5,5.8*zoom);
+      ctx.lineCap='round';
+      ctx.beginPath();
+      ctx.moveTo(rootX,rootY);
+      ctx.quadraticCurveTo(bendX,bendY,endX,endY);
+      ctx.stroke();
+
+      // smaller branches
+      for (let b=1;b<=2;b++) {
+        const t=.40+b*.20;
+        const px=rootX+(endX-rootX)*t;
+        const py=rootY+(endY-rootY)*t;
+        const side=(b%2===0?1:-1);
+        const sa=a+side*(.34+.05*Math.sin(i+b));
+        const sl=len*(.13+.025*b);
+        ctx.strokeStyle=`rgba(199,72,92,${.28*alpha})`;
+        ctx.lineWidth=Math.max(.8,2.2*zoom);
+        ctx.beginPath();
+        ctx.moveTo(px,py);
+        ctx.quadraticCurveTo(
+          px+Math.cos(sa)*sl*.48,
+          py+Math.sin(sa)*sl*.34,
+          px+Math.cos(sa)*sl,
+          py+Math.sin(sa)*sl*.70
+        );
+        ctx.stroke();
+      }
+    }
+
+    // central insertion glow / vessel convergence
+    const rg=ctx.createRadialGradient(rootX,rootY,0,rootX,rootY,52*zoom);
+    rg.addColorStop(0,`rgba(224,110,128,${.22*alpha})`);
+    rg.addColorStop(.45,`rgba(159,48,72,${.10*alpha})`);
+    rg.addColorStop(1,'rgba(100,25,45,0)');
+    ctx.fillStyle=rg;
+    ctx.fillRect(rootX-60*zoom,rootY-60*zoom,120*zoom,120*zoom);
+
+    ctx.restore();
+  }
+
+  function drawPlacentaReveal() {
+    const p=clamp(finalTime/4.25,0,1);
+    const ease=1-Math.pow(1-p,3);
+
+    // The view begins extremely close and slowly pulls back to the whole organ.
+    const zoom=3.65-(2.78*ease);
+    const organAlpha=clamp(finalTime/.75,0,1);
+    const cx=W*.50;
+    const cy=H*.43;
+    const r=Math.min(W,H)*.36;
+
+    // Near-black burgundy void.
+    const bg=ctx.createRadialGradient(cx,cy,0,cx,cy,Math.max(W,H)*.82);
+    bg.addColorStop(0,'#18070e');
+    bg.addColorStop(.48,'#0b0409');
+    bg.addColorStop(1,'#020205');
+    ctx.fillStyle=bg;
+    ctx.fillRect(0,0,W,H);
+
+    // Diffuse surrounding tissue fades as the camera pulls away.
+    const haze=ctx.createRadialGradient(cx,cy,0,cx,cy,r*2.2);
+    haze.addColorStop(0,`rgba(104,27,49,${.13*(1-ease*.62)})`);
+    haze.addColorStop(.65,`rgba(65,14,31,${.06*(1-ease*.65)})`);
+    haze.addColorStop(1,'rgba(30,5,15,0)');
+    ctx.fillStyle=haze;
+    ctx.fillRect(0,0,W,H);
+
+    // Umbilical cord appears as the organ resolves into view.
+    const cordAlpha=clamp((ease-.30)/.40,0,1)*organAlpha;
+    if (cordAlpha>0) {
+      const rootX=cx-r*.05*zoom;
+      const rootY=cy+r*.02*zoom;
+      ctx.save();
+      ctx.lineCap='round';
+
+      // Soft shadow around the cord.
+      ctx.strokeStyle=`rgba(31,4,13,${.75*cordAlpha})`;
+      ctx.lineWidth=Math.max(18,40*zoom);
+      ctx.beginPath();
+      ctx.moveTo(rootX,rootY);
+      ctx.bezierCurveTo(
+        cx+r*.55*zoom, cy+r*.05*zoom,
+        cx+r*.78*zoom, cy+r*.55*zoom,
+        cx+r*1.28*zoom, cy+r*.72*zoom
+      );
+      ctx.stroke();
+
+      ctx.strokeStyle=`rgba(118,38,61,${.94*cordAlpha})`;
+      ctx.lineWidth=Math.max(15,31*zoom);
+      ctx.beginPath();
+      ctx.moveTo(rootX,rootY);
+      ctx.bezierCurveTo(
+        cx+r*.55*zoom, cy+r*.05*zoom,
+        cx+r*.78*zoom, cy+r*.55*zoom,
+        cx+r*1.28*zoom, cy+r*.72*zoom
+      );
+      ctx.stroke();
+
+      // Subtle paired vessel lines inside the cord.
+      ctx.strokeStyle=`rgba(185,66,88,${.36*cordAlpha})`;
+      ctx.lineWidth=Math.max(1.4,3.2*zoom);
+      for (const off of [-5,5]) {
+        ctx.beginPath();
+        ctx.moveTo(rootX,rootY+off*zoom);
+        ctx.bezierCurveTo(
+          cx+r*.55*zoom, cy+r*.05*zoom+off*zoom,
+          cx+r*.78*zoom, cy+r*.55*zoom+off*zoom,
+          cx+r*1.28*zoom, cy+r*.72*zoom+off*zoom
+        );
+        ctx.stroke();
+      }
+      ctx.restore();
+    }
+
+    // Placental disc.
+    ctx.save();
+    tracePlacentaShape(cx,cy,r,zoom);
+
+    const pg=ctx.createRadialGradient(
+      cx-r*.10*zoom,cy-r*.08*zoom,r*.05*zoom,
+      cx,cy,r*zoom
+    );
+    pg.addColorStop(0,`rgba(105,29,49,${.98*organAlpha})`);
+    pg.addColorStop(.46,`rgba(76,18,37,${.98*organAlpha})`);
+    pg.addColorStop(.78,`rgba(50,10,27,${.99*organAlpha})`);
+    pg.addColorStop(1,`rgba(27,5,16,${organAlpha})`);
+    ctx.fillStyle=pg;
+    ctx.fill();
+
+    ctx.strokeStyle=`rgba(173,70,91,${.17*organAlpha})`;
+    ctx.lineWidth=Math.max(1.5,3.4*zoom);
+    ctx.stroke();
+
+    // Fine fetal-surface texture.
+    ctx.clip();
+    for (let i=0;i<34;i++) {
+      const a=i*.91;
+      const rr=r*(.18+(i%7)*.095)*zoom;
+      const x=cx+Math.cos(a)*rr;
+      const y=cy+Math.sin(a)*rr*.70;
+      const tr=12*zoom+(i%4)*5*zoom;
+      const tg=ctx.createRadialGradient(x,y,0,x,y,tr);
+      tg.addColorStop(0,`rgba(205,92,111,${.028*organAlpha})`);
+      tg.addColorStop(1,'rgba(120,35,55,0)');
+      ctx.fillStyle=tg;
+      ctx.beginPath();
+      ctx.arc(x,y,tr,0,Math.PI*2);
+      ctx.fill();
+    }
+    ctx.restore();
+
+    drawPlacentaVessels(cx,cy,r,zoom,organAlpha);
+
+    // A restrained pulse travels from the placental surface into the cord.
+    // No fetus is shown; the continuation is only implied.
+    const pulse=.5+.5*Math.sin(time*3.4);
+    const pulseAlpha=clamp((ease-.52)/.30,0,1);
+    if (pulseAlpha>0) {
+      const rootX=cx-r*.05*zoom;
+      const rootY=cy+r*.02*zoom;
+      const pr=30+18*pulse;
+      const rg=ctx.createRadialGradient(rootX,rootY,0,rootX,rootY,pr*zoom);
+      rg.addColorStop(0,`rgba(235,140,154,${.12*pulseAlpha})`);
+      rg.addColorStop(1,'rgba(175,70,95,0)');
+      ctx.fillStyle=rg;
+      ctx.fillRect(rootX-pr*zoom,rootY-pr*zoom,pr*2*zoom,pr*2*zoom);
+    }
+
+    // Final vignette.
+    const vg=ctx.createRadialGradient(
+      W*.5,H*.45,Math.min(W,H)*.25,
+      W*.5,H*.45,Math.max(W,H)*.76
+    );
+    vg.addColorStop(0,'rgba(0,0,0,0)');
+    vg.addColorStop(1,'rgba(0,0,0,.55)');
+    ctx.fillStyle=vg;
+    ctx.fillRect(0,0,W,H);
+  }
+
+
+  function drawNeuralZone() {
+    if(finalState!=='neural') return;
+
+    // Large branching neuron-like forms. They remain abstract until the final zoom-out.
+    ctx.save();
+    for(const n of neuronAnchors){
+      const s=finalToScreen(n.x,n.y);
+      if(s.x<-250||s.x>W+250) continue;
+      const pulse=.75+.25*Math.sin(time*.6+n.phase);
+      ctx.strokeStyle=`rgba(76,101,121,${.18*pulse})`;
+      ctx.lineCap='round'; ctx.lineWidth=7;
+      for(let b=0;b<5;b++){
+        const a=n.phase+b*(Math.PI*2/5)+Math.sin(time*.2+n.phase)*.08;
+        const len=n.r*(1.6+(b%2)*.55);
+        ctx.beginPath(); ctx.moveTo(s.x,s.y);
+        ctx.quadraticCurveTo(
+          s.x+Math.cos(a+.35)*len*.48,
+          s.y+Math.sin(a-.18)*len*.48,
+          s.x+Math.cos(a)*len,
+          s.y+Math.sin(a)*len
+        ); ctx.stroke();
+      }
+      const rg=ctx.createRadialGradient(s.x,s.y,0,s.x,s.y,n.r*.65);
+      rg.addColorStop(0,'rgba(80,108,130,.13)'); rg.addColorStop(1,'rgba(40,65,85,0)');
+      ctx.fillStyle=rg; ctx.beginPath(); ctx.arc(s.x,s.y,n.r*.65,0,Math.PI*2); ctx.fill();
+    }
+    ctx.restore();
+
+    // Moving electrical pulses: gameplay hazards after the barrier.
+    for(const sig of neuralSignals){
+      const p=neuralSignalPosition(sig); const s=finalToScreen(p.x,p.y);
+      if(s.x<-60||s.x>W+60||s.y<-60||s.y>H+60) continue;
+      const glow=ctx.createRadialGradient(s.x,s.y,0,s.x,s.y,36);
+      glow.addColorStop(0,'rgba(205,225,238,.62)'); glow.addColorStop(.28,'rgba(115,169,204,.28)'); glow.addColorStop(1,'rgba(80,130,170,0)');
+      ctx.fillStyle=glow; ctx.fillRect(s.x-40,s.y-40,80,80);
+      ctx.beginPath(); ctx.arc(s.x,s.y,sig.r,0,Math.PI*2); ctx.fillStyle='rgba(213,230,240,.78)'; ctx.fill();
+    }
+  }
+
+  function traceBrainSide(cx,cy,r,zoom=1) {
+    ctx.beginPath();
+    ctx.moveTo(cx-r*.93*zoom,cy+r*.05*zoom);
+    ctx.bezierCurveTo(cx-r*1.03*zoom,cy-r*.48*zoom,cx-r*.62*zoom,cy-r*.86*zoom,cx-r*.10*zoom,cy-r*.91*zoom);
+    ctx.bezierCurveTo(cx+r*.42*zoom,cy-r*.96*zoom,cx+r*.88*zoom,cy-r*.60*zoom,cx+r*.91*zoom,cy-r*.12*zoom);
+    ctx.bezierCurveTo(cx+r*.95*zoom,cy+r*.25*zoom,cx+r*.67*zoom,cy+r*.56*zoom,cx+r*.28*zoom,cy+r*.58*zoom);
+    ctx.bezierCurveTo(cx+r*.08*zoom,cy+r*.77*zoom,cx-r*.20*zoom,cy+r*.73*zoom,cx-r*.38*zoom,cy+r*.53*zoom);
+    ctx.bezierCurveTo(cx-r*.73*zoom,cy+r*.53*zoom,cx-r*.96*zoom,cy+r*.33*zoom,cx-r*.93*zoom,cy+r*.05*zoom);
+    ctx.closePath();
+  }
+
+  function drawBrainReveal() {
+    const p=clamp(finalTime/4.6,0,1);
+    const ease=1-Math.pow(1-p,3);
+    const zoom=3.4-2.35*ease;
+    const cx=W*.50, cy=H*.46, r=Math.min(W,H)*.33;
+
+    const bg=ctx.createRadialGradient(cx,cy,0,cx,cy,Math.max(W,H)*.8);
+    bg.addColorStop(0,'#121b25'); bg.addColorStop(.48,'#080d14'); bg.addColorStop(1,'#010307');
+    ctx.fillStyle=bg; ctx.fillRect(0,0,W,H);
+
+    // Brainstem and cerebellum resolve late in the zoom, making the silhouette unmistakable.
+    const a=clamp((ease-.22)/.42,0,1);
+    ctx.save();
+    ctx.strokeStyle=`rgba(55,68,82,${.92*a})`; ctx.fillStyle=`rgba(44,56,69,${.94*a})`; ctx.lineCap='round';
+    ctx.lineWidth=Math.max(18,34*zoom);
+    ctx.beginPath(); ctx.moveTo(cx+r*.22*zoom,cy+r*.44*zoom); ctx.quadraticCurveTo(cx+r*.27*zoom,cy+r*.72*zoom,cx+r*.17*zoom,cy+r*.96*zoom); ctx.stroke();
+    ctx.beginPath(); ctx.ellipse(cx+r*.56*zoom,cy+r*.48*zoom,r*.30*zoom,r*.22*zoom,-.1,0,Math.PI*2); ctx.fill();
+    ctx.restore();
+
+    ctx.save(); traceBrainSide(cx,cy,r,zoom);
+    const g=ctx.createRadialGradient(cx-r*.20*zoom,cy-r*.20*zoom,r*.05*zoom,cx,cy,r*zoom);
+    g.addColorStop(0,'rgba(91,109,124,.96)'); g.addColorStop(.52,'rgba(58,72,87,.98)'); g.addColorStop(1,'rgba(31,41,53,.99)');
+    ctx.fillStyle=g; ctx.fill();
+    ctx.strokeStyle='rgba(137,153,164,.17)'; ctx.lineWidth=Math.max(1.3,2.6*zoom); ctx.stroke();
+    ctx.clip();
+
+    // Sulci / folds: enough to read instantly as a brain without a medical-photo look.
+    ctx.strokeStyle='rgba(18,27,36,.58)'; ctx.lineWidth=Math.max(1.2,3.0*zoom); ctx.lineCap='round';
+    const folds=[
+      [-.62,-.42,-.32,-.58,-.05,-.43,.22,-.55],[-.78,-.12,-.50,-.28,-.20,-.10,.06,-.26],
+      [-.67,.20,-.42,.05,-.10,.27,.18,.08],[-.34,-.70,-.12,-.53,.13,-.72,.40,-.48],
+      [.08,-.38,.31,-.20,.58,-.40,.72,-.17],[.16,.02,.40,.18,.62,-.02,.76,.20],
+      [-.34,.43,-.12,.27,.13,.48,.39,.30],[.30,.40,.49,.26,.67,.37,.78,.20]
+    ];
+    for(const f of folds){
+      ctx.beginPath(); ctx.moveTo(cx+f[0]*r*zoom,cy+f[1]*r*zoom);
+      ctx.bezierCurveTo(cx+f[2]*r*zoom,cy+f[3]*r*zoom,cx+f[4]*r*zoom,cy+f[5]*r*zoom,cx+f[6]*r*zoom,cy+f[7]*r*zoom); ctx.stroke();
+    }
+    // Central fissure hint.
+    ctx.strokeStyle='rgba(12,20,28,.48)'; ctx.lineWidth=Math.max(1.4,3.8*zoom);
+    ctx.beginPath(); ctx.moveTo(cx-r*.05*zoom,cy-r*.82*zoom); ctx.bezierCurveTo(cx+r*.02*zoom,cy-r*.42*zoom,cx-r*.05*zoom,cy-r*.04*zoom,cx+r*.02*zoom,cy+r*.42*zoom); ctx.stroke();
+    ctx.restore();
+
+    const vg=ctx.createRadialGradient(W*.5,H*.46,Math.min(W,H)*.24,W*.5,H*.46,Math.max(W,H)*.76);
+    vg.addColorStop(0,'rgba(0,0,0,0)'); vg.addColorStop(1,'rgba(0,0,0,.52)'); ctx.fillStyle=vg; ctx.fillRect(0,0,W,H);
+  }
+
+  function drawFinalPlayer() {
+    const s=finalToScreen(player.x,player.y);
+    if(coronaTimer>0){
+      const pct=clamp(coronaTimer/6.5,0,1);
+      const ring=ctx.createRadialGradient(s.x,s.y,playerRadius()+3,s.x,s.y,playerRadius()+25);
+      ring.addColorStop(0,`rgba(236,221,166,${.20+.12*pct})`);ring.addColorStop(.55,`rgba(211,185,120,${.10*pct})`);ring.addColorStop(1,'rgba(190,150,80,0)');ctx.fillStyle=ring;ctx.fillRect(s.x-60,s.y-60,120,120);
+      ctx.strokeStyle=`rgba(239,224,173,${.28+.22*pct})`;ctx.lineWidth=1.5;ctx.beginPath();ctx.arc(s.x,s.y,playerRadius()+7,0,Math.PI*2);ctx.stroke();
+    }
+    const glow=ctx.createRadialGradient(s.x,s.y,0,s.x,s.y,46);
+    glow.addColorStop(0,player.hitFlash>0?'rgba(255,235,235,.48)':'rgba(244,233,237,.28)');glow.addColorStop(.4,'rgba(230,188,199,.10)');glow.addColorStop(1,'rgba(200,150,165,0)');ctx.fillStyle=glow;ctx.fillRect(s.x-50,s.y-50,100,100);
+    ctx.save();ctx.translate(s.x,s.y);ctx.rotate(player.angle);ctx.scale(player.scale,player.scale);
+    ctx.beginPath();ctx.moveTo(-14,-5);ctx.quadraticCurveTo(-9,-13,-1,-11);ctx.lineTo(10,-7);ctx.quadraticCurveTo(15,0,10,8);ctx.lineTo(1,13);ctx.quadraticCurveTo(-11,11,-14,2);ctx.closePath();ctx.fillStyle='rgba(239,228,232,.96)';ctx.fill();ctx.restore();
+  }
+
+  function drawFinalForeground() {
+    const neural=finalState==='neural';
+    const vg=ctx.createRadialGradient(W*.5,H*.5,Math.min(W,H)*.20,W*.5,H*.5,Math.max(W,H)*.76);
+    vg.addColorStop(0,'rgba(0,0,0,0)');
+    vg.addColorStop(1,neural?'rgba(2,7,13,.38)':'rgba(20,2,9,.42)');
+    ctx.fillStyle=vg; ctx.fillRect(0,0,W,H);
+  }
+
+
+  function drawFinalChapter() {
+    if(finalState==='brainReveal'){drawBrainReveal();return;}
+    drawFinalBackground();
+    if(finalState==='flow'||finalState==='barrier'){
+      drawFinalFlowStreams();
+      drawFinalVesselWalls();
+      drawFinalCells();
+      finalNarrowings.forEach(drawFinalNarrowing);
+      drawProteinPickups();
+      drawImmuneCells();
+      drawFinalClots();
+      drawFinalBarrier();
+      drawFinalDebris();
+    }else if(finalState==='neural'){
+      drawNeuralZone();
+      drawFinalDebris();
+    }
+    drawFinalPlayer();
+    drawFinalForeground();
+  }
+
+
+  function drawHostPlaceholder() {
+    const g=ctx.createLinearGradient(0,0,W,H);
+    g.addColorStop(0,'#13070b'); g.addColorStop(.55,'#09070a'); g.addColorStop(1,'#030305');
+    ctx.fillStyle=g; ctx.fillRect(0,0,W,H);
+  }
+
+  function render() {
+    if (finalMode) { drawFinalChapter(); return; }
+    if (finished && chapterReveal.style.display==='none') { drawHostPlaceholder(); return; }
+    drawWaterBackground();
+    drawTerrain();
+    drawDistantMasses();
+    drawMotes(farMotes,.48);
+    drawMembranes();
+    drawFibers();
+    drawMotes(nearMotes,.88);
+    for (const o of obstacles) drawObstacle(o);
+    drawFragments();
+    drawChaser();
+    drawGiant();
+    drawSuction();
+    if (running || phase==='caught') drawPlayer();
+    drawForeground();
+  }
+
+  function loop(now) {
+    let dt=(now-last)/1000; last=now; dt=Math.min(dt,.033);
+    if (finalMode) {
+      time+=dt;
+      if (running && !finalEnding) updateFinalChapter(dt);
+    } else if ((running || phase==='caught') && !finished && !gameOver) {
+      time+=dt;
+      updatePlayer(dt);
+      updateChaser(dt);
+      updateObstacles(dt);
+      updateCamera(dt);
+    } else time+=dt*.25;
+    render();
+    requestAnimationFrame(loop);
+  }
+
+  requestAnimationFrame(loop);
+})();
+
+</script>
+</body>
+</html>
